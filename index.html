@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Bradesco Net Empresas - Profissional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'Roboto Mono', monospace; }
+        .bradesco-red { color: #E60012; }
+        .bradesco-red-bg { background-color: #E60012; }
+        .bradesco-dark-red { color: #B3000F; }
+        .bradesco-light-red { color: #FF3B3B; }
+        .screen-container { width: 100%; max-width: 1024px; background: #F5F5F5; min-height: 100vh; padding: 20px; }
+        .card-white { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .simulation-frame { width: 100%; max-width: 820px; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; }
+        @media print { .no-print { display: none !important; } .screen-container { background: white; padding: 0; } .simulation-frame { box-shadow: none; border: none; border-radius: 0; } }
+        .tab-btn { @apply px-4 py-2 text-sm font-medium rounded-t-lg transition-all; }
+        .tab-btn.active { @apply bg-white text-red-600 border-b-2 border-red-600; }
+        .tab-btn:not(.active) { @apply text-gray-500 hover:text-gray-700 bg-gray-50; }
+        .input-field { @apply w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent; }
+        .label-field { @apply block text-xs font-medium text-gray-500 mb-1; }
+        .btn-primary { @apply bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2; }
+        .btn-secondary { @apply bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 px-5 rounded-lg border border-gray-300 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2; }
+        .btn-success { @apply bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 px-5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2; }
+        .status-badge { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium; }
+        .status-ativa { @apply bg-green-100 text-green-800; }
+        .status-pendente { @apply bg-amber-100 text-amber-800; }
+        .status-bloqueada { @apply bg-red-100 text-red-800; }
+        .info-row { @apply flex items-center justify-between py-2 border-b border-gray-100 last:border-0; }
+        .info-label { @apply text-sm text-gray-500; }
+        .info-value { @apply text-sm font-medium text-gray-900 text-right max-w-[60%]; }
+        .section-title { @apply text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2; }
+        .section-card { @apply bg-gray-50 rounded-lg p-4 mb-4; }
+        .calc-row { @apply flex justify-between items-center py-2 border-b border-gray-200 last:border-0; }
+        .calc-label { @apply text-sm text-gray-600; }
+        .calc-value { @apply text-sm font-semibold text-gray-900; }
+        .calc-value.highlight { @apply text-red-600; }
+        .pdf-page { width: 210mm; min-height: 297mm; padding: 20mm; background: white; box-sizing: border-box; }
+        .pdf-header { border-bottom: 2px solid #E60012; padding-bottom: 10px; margin-bottom: 20px; }
+        .pdf-footer { border-top: 1px solid #E0E0E0; padding-top: 10px; margin-top: 20px; font-size: 10px; color: #999; text-align: center; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <!-- Header Fixo -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bradesco-red-bg rounded-lg flex items-center justify-center">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="white">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900">Simulador Bradesco Net Empresas</h1>
+                    <p class="text-xs text-gray-500">Geração de PDFs e Imagens Profissionais</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500 hidden sm:block">v2.0 • Parser Automático</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
+        <div class="grid lg:grid-cols-[380px_1fr] gap-6">
+            <!-- PAINEL ESQUERDO: ENTRADA DE DADOS -->
+            <aside class="lg:sticky lg:top-24 h-fit no-print">
+                <div class="card-white p-5 space-y-5">
+                    <!-- Abas de Entrada -->
+                    <div class="border-b border-gray-200">
+                        <nav class="flex gap-1" role="tablist">
+                            <button role="tab" class="tab-btn active" data-tab="parser" aria-selected="true">📋 Colar Texto</button>
+                            <button role="tab" class="tab-btn" data-tab="manual" aria-selected="false">✏️ Manual</button>
+                        </nav>
+                    </div>
+
+                    <!-- ABA 1: PARSER AUTOMÁTICO -->
+                    <div id="tab-parser" class="tab-content space-y-4">
+                        <div class="bg-red-50 border border-red-100 rounded-lg p-3">
+                            <p class="text-xs text-red-800"><strong>Dica:</strong> Cole o texto exatamente como no exemplo (com ➤, ♚, ───). O parser extrai CNPJ, Razão Social, Sócios, Capital, etc.</p>
+                        </div>
+                        <label class="label-field">Dados da Empresa (formato Bradesco/Receita)</label>
+                        <textarea id="textoBruto" rows="12" class="input-field font-mono text-xs resize-none" placeholder="########################################################
+[======================================================]
+         M F SILVESTRE COMERCIO DE PECAS LTDA
+[======================================================]
+
+➤ CNPJ           : 44.471.158/0001-15
+➤ USUARIO        : [N/D]
+➤ SITUACAO       : ATIVA
+➤ SEGMENTO       : MICROEMPRESA (ME)
+➤ CAPITAL        : R$ 30.000,00
+➤ TELEFONE       : 6293513215 CELULAR
+➤ EMAIL          : FRANCYELY2008@HOTMAIL.COM
+➤ CIDADE/UF      : GOIANIA/GO
+......................................................
+♚ SOCIO MASTER
+➤ NOME           : FRANCYELY CASTILHO FERNANDES
+➤ CPF            : 700.495.361-09
+➤ TELEFONE       : *********12 &gt; 62992689312 CELULAR GOV
+➤ CARTOESPJ      : [ SIM ]
+➤ STATUS         : [CONFIRMADO]
+......................................................
+########################################################"></textarea>
+                        <button id="btnParsear" class="btn-primary w-full">🔍 Extrair Dados</button>
+                        <div id="parseStatus" class="hidden p-3 rounded-lg text-sm"></div>
+                    </div>
+
+                    <!-- ABA 2: FORMULÁRIO MANUAL -->
+                    <div id="tab-manual" class="tab-content hidden space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="label-field">Razão Social *</label>
+                                <input type="text" id="m_razaoSocial" class="input-field" placeholder="M F SILVESTRE COMERCIO DE PECAS LTDA">
+                            </div>
+                            <div>
+                                <label class="label-field">Nome Fantasia</label>
+                                <input type="text" id="m_nomeFantasia" class="input-field" placeholder="MF Silvestre Peças">
+                            </div>
+                            <div>
+                                <label class="label-field">CNPJ *</label>
+                                <input type="text" id="m_cnpj" class="input-field" placeholder="44.471.158/0001-15" maxlength="18" oninput="formatCNPJ(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Situação</label>
+                                <select id="m_situacao" class="input-field"><option value="ATIVA">ATIVA</option><option value="BAIXADA">BAIXADA</option><option value="NULA">NULA</option><option value="SUSPENSA">SUSPENSA</option></select>
+                            </div>
+                            <div class="col-span-2">
+                                <label class="label-field">Segmento</label>
+                                <select id="m_segmento" class="input-field"><option value="MICROEMPRESA (ME)">MICROEMPRESA (ME)</option><option value="EMPRESA DE PEQUENO PORTE (EPP)">EPP</option><option value="DEMAIS">DEMAIS</option></select>
+                            </div>
+                            <div>
+                                <label class="label-field">Capital Social</label>
+                                <input type="text" id="m_capital" class="input-field" placeholder="30000" oninput="formatCurrency(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Inscrição Estadual</label>
+                                <input type="text" id="m_ie" class="input-field" placeholder="ISENTO">
+                            </div>
+                            <div>
+                                <label class="label-field">Inscrição Municipal</label>
+                                <input type="text" id="m_im" class="input-field" placeholder="123456">
+                            </div>
+                        </div>
+                        <fieldset class="border-t border-gray-200 pt-4">
+                            <legend class="text-sm font-semibold text-gray-700 mb-3">Sócio / Responsável Principal</legend>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="label-field">Nome Completo *</label>
+                                    <input type="text" id="m_socioNome" class="input-field" placeholder="FRANCYELY CASTILHO FERNANDES">
+                                </div>
+                                <div>
+                                    <label class="label-field">CPF *</label>
+                                    <input type="text" id="m_socioCpf" class="input-field" placeholder="700.495.361-09" maxlength="14" oninput="formatCPF(this)">
+                                </div>
+                                <div>
+                                    <label class="label-field">Cargo</label>
+                                    <select id="m_socioCargo" class="input-field"><option value="SÓCIO ADMINISTRADOR">SÓCIO ADMINISTRADOR</option><option value="SÓCIO">SÓCIO</option><option value="ADMINISTRADOR">ADMINISTRADOR</option><option value="PROCURADOR">PROCURADOR</option></select>
+                                </div>
+                                <div>
+                                    <label class="label-field">Telefone</label>
+                                    <input type="text" id="m_socioTel" class="input-field" placeholder="62992689312">
+                                </div>
+                                <div class="col-span-2">
+                                    <label class="label-field">E-mail</label>
+                                    <input type="email" id="m_socioEmail" class="input-field" placeholder="francyely@email.com">
+                                </div>
+                            </div>
+                        </fieldset>
+                        <fieldset class="border-t border-gray-200 pt-4">
+                            <legend class="text-sm font-semibold text-gray-700 mb-3">Endereço</legend>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="col-span-2"><label class="label-field">Logradouro</label><input type="text" id="m_endLog" class="input-field" placeholder="RUA DAS FLORES, 123"></div>
+                                <div><label class="label-field">Bairro</label><input type="text" id="m_endBairro" class="input-field" placeholder="SETOR BUENO"></div>
+                                <div><label class="label-field">Cidade/UF</label><input type="text" id="m_endCidade" class="input-field" placeholder="GOIÂNIA/GO"></div>
+                                <div><label class="label-field">CEP</label><input type="text" id="m_endCep" class="input-field" placeholder="74000-000" maxlength="9" oninput="formatCEP(this)"></div>
+                            </div>
+                        </fieldset>
+                        <fieldset class="border-t border-gray-200 pt-4">
+                            <legend class="text-sm font-semibold text-gray-700 mb-3">Dados Bancários (Opcional)</legend>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div><label class="label-field">Agência</label><input type="text" id="m_agencia" class="input-field" placeholder="1234"></div>
+                                <div><label class="label-field">Conta</label><input type="text" id="m_conta" class="input-field" placeholder="567890"></div>
+                                <div><label class="label-field">DV</label><input type="text" id="m_dv" class="input-field text-center" placeholder="1" maxlength="1"></div>
+                            </div>
+                        </fieldset>
+                    </div>
+
+                    <!-- SELEÇÃO DE SIMULAÇÃO -->
+                    <div class="border-t border-gray-200 pt-4">
+                        <label class="label-field">Tipo de Simulação</label>
+                        <div class="grid grid-cols-2 gap-2" id="simulacoesGrid">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+
+                    <!-- AÇÕES -->
+                    <div class="border-t border-gray-200 pt-4 space-y-2">
+                        <button id="btnGerarPDF" class="btn-primary w-full flex items-center justify-center gap-2" disabled>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            Gerar PDF Profissional
+                        </button>
+                        <button id="btnGerarImg" class="btn-success w-full flex items-center justify-center gap-2" disabled>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                            Gerar Imagem (Print Style)
+                        </button>
+                        <button id="btnLimparTudo" class="btn-secondary w-full">🗑️ Limpar Tudo</button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- PAINEL DIREITO: PREVIEW / RESULTADO -->
+            <section class="flex flex-col">
+                <div class="flex items-center justify-between mb-4 no-print">
+                    <h2 class="text-lg font-semibold text-gray-900">Pré-visualização da Simulação</h2>
+                    <div class="flex gap-2">
+                        <select id="previewMode" class="input-field w-auto px-3 py-1.5 text-sm" onchange="togglePreview()">
+                            <option value="pdf">📄 Visualização PDF (A4)</option>
+                            <option value="screen">🖥️ Visualização Tela (Print Style)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Preview PDF -->
+                <div id="previewPDF" class="flex-1 min-h-[600px] bg-gray-100 rounded-lg overflow-auto">
+                    <div class="pdf-page mx-auto my-4 shadow-lg" id="pdfPreviewContent">
+                        <div class="text-center text-gray-400 py-20">
+                            <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <p class="text-lg">Preencha os dados e selecione uma simulação</p>
+                            <p class="text-sm mt-1">Clique em "Gerar PDF Profissional"</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Tela (Print Style) -->
+                <div id="previewScreen" class="hidden flex-1 min-h-[600px] bg-gray-100 rounded-lg overflow-auto">
+                    <div class="screen-container" id="screenPreviewContent">
+                        <div class="text-center text-gray-400 py-20">
+                            <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                            <p class="text-lg">Visualização estilo "Print da Tela"</p>
+                            <p class="text-sm mt-1">Clique em "Gerar Imagem (Print Style)"</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium"></div>
+
+    <script>
+        // ========== CONFIGURAÇÕES ==========
+        const SIMULACOES = [
+            { id: 'pendencia', nome: 'Pendência Atualização', desc: 'Cadastro desatualizado >180 dias', icon: '⚠️', category: 'Cadastro' },
+            { id: 'pronampe', nome: 'PRONAMPE Capital Giro', desc: 'Crédito emergencial com garantia FGO', icon: '🏛️', category: 'Crédito' },
+            { id: 'credito', nome: 'Análise de Crédito/Limite', desc: 'Limite conta garantida, cheque especial, BNDES', icon: '💳', category: 'Crédito' },
+            { id: 'capitalgiro', nome: 'Capital de Giro Comum', desc: 'Empréstimo tradicional c/ taxa, prazo, IOF', icon: '💰', category: 'Crédito' },
+            { id: 'antecipacao', nome: 'Antecipação Recebíveis', desc: 'Desconto duplicatas/boletos, taxa antecipação', icon: '📄', category: 'Crédito' },
+        ];
+
+        let dadosEmpresa = {};
+        let simulacaoSelecionada = 'pendencia';
+
+        // ========== UTILITÁRIOS ==========
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = `fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${
+                type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+            }`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        function formatCNPJ(input) {
+            let v = input.value.replace(/\D/g, '').slice(0, 14);
+            if (v.length > 12) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+            else if (v.length > 8) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})$/, '$1.$2.$3/$4');
+            else if (v.length > 5) v = v.replace(/^(\d{2})(\d{3})(\d{3})$/, '$1.$2.$3');
+            else if (v.length > 2) v = v.replace(/^(\d{2})(\d{3})$/, '$1.$2');
+            input.value = v;
+        }
+        function formatCPF(input) {
+            let v = input.value.replace(/\D/g, '').slice(0, 11);
+            if (v.length > 9) v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+            else if (v.length > 6) v = v.replace(/^(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3');
+            else if (v.length > 3) v = v.replace(/^(\d{3})(\d{3})$/, '$1.$2');
+            input.value = v;
+        }
+        function formatCEP(input) {
+            let v = input.value.replace(/\D/g, '').slice(0, 8);
+            if (v.length > 5) v = v.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+            input.value = v;
+        }
+        function formatCurrency(input) {
+            let v = input.value.replace(/\D/g, '');
+            if (v) input.value = (parseInt(v) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+        function parseCurrency(str) { return parseFloat(str.replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.')) || 0; }
+        function formatBRL(val) { return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function formatDate(date = new Date()) { return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+        function formatDateTime(date = new Date()) { return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+        function addDays(date, days) { const d = new Date(date); d.setDate(d.getDate() + days); return d; }
+
+        // ========== PARSER AUTOMÁTICO ==========
+        function parsearTextoBruto(texto) {
+            const resultado = {
+                razaoSocial: '', nomeFantasia: '', cnpj: '', situacao: 'ATIVA',
+                segmento: 'MICROEMPRESA (ME)', capital: 0, telefone: '', email: '',
+                cidadeUf: '', inscricaoEstadual: '', inscricaoMunicipal: '',
+                socioNome: '', socioCpf: '', socioCargo: 'SÓCIO ADMINISTRADOR',
+                socioTelefone: '', socioEmail: '', endLogradouro: '', endBairro: '',
+                endCidade: '', endCep: '', agencia: '', conta: '', dv: '',
+                socios: []
+            };
+
+            // Razão Social (entre [===] ou primeira linha maiúscula longa)
+            const razaoMatch = texto.match(/\[={10,}\]\s*\n\s*([A-Z0-9\s\.\,\-\&]+?)\s*\n\s*\[={10,}\]/);
+            if (razaoMatch) resultado.razaoSocial = razaoMatch[1].trim();
+
+            // Campos com ➤
+            const campoRegex = /➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g;
+            let match;
+            while ((match = campoRegex.exec(texto)) !== null) {
+                const key = match[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+                const val = match[2].trim();
+
+                if (key.includes('CNPJ')) resultado.cnpj = val;
+                else if (key.includes('SITUACAO') || key.includes('SITUAÇÃO')) resultado.situacao = val;
+                else if (key.includes('SEGMENTO')) resultado.segmento = val;
+                else if (key.includes('CAPITAL')) resultado.capital = parseCurrency(val);
+                else if (key.includes('TELEFONE') && !key.includes('SOCIO') && !resultado.telefone) resultado.telefone = val;
+                else if (key.includes('EMAIL') && !key.includes('SOCIO') && !resultado.email) resultado.email = val;
+                else if (key.includes('CIDADE') || key.includes('UF')) resultado.cidadeUf = val;
+            }
+
+            // Sócios (♚)
+            const secoesSocio = texto.split(/♚\s*[A-Z\s]+\n/);
+            secoesSocio.forEach((secao, i) => {
+                if (i === 0) return; // primeira parte é antes do primeiro ♚
+                const socio = {};
+                const socioCampos = secao.match(/➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g);
+                if (socioCampos) {
+                    socioCampos.forEach(c => {
+                        const m = c.match(/➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/);
+                        if (m) {
+                            const k = m[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+                            const v = m[2].trim();
+                            if (k.includes('NOME')) socio.nome = v;
+                            else if (k.includes('CPF')) socio.cpf = v;
+                            else if (k.includes('TELEFONE')) socio.telefone = v.replace(/.*?>/, '').trim();
+                            else if (k.includes('CARGO') || k.includes('CARTOESPJ')) socio.cargo = v;
+                            else if (k.includes('STATUS')) socio.status = v;
+                        }
+                    });
+                }
+                if (socio.nome) resultado.socios.push(socio);
+            });
+
+            // Primeiro sócio como principal
+            if (resultado.socios.length > 0) {
+                const p = resultado.socios[0];
+                resultado.socioNome = p.nome || '';
+                resultado.socioCpf = p.cpf || '';
+                resultado.socioTelefone = p.telefone || '';
+                resultado.socioCargo = p.cargo || 'SÓCIO ADMINISTRADOR';
+            }
+
+            return resultado;
+        }
+
+        function popularFormulario(dados) {
+            // Formulário manual
+            Object.entries({
+                m_razaoSocial: dados.razaoSocial, m_nomeFantasia: dados.nomeFantasia,
+                m_cnpj: dados.cnpj, m_situacao: dados.situacao, m_segmento: dados.segmento,
+                m_capital: dados.capital ? formatBRL(dados.capital) : '', m_ie: dados.inscricaoEstadual,
+                m_im: dados.inscricaoMunicipal, m_socioNome: dados.socioNome, m_socioCpf: dados.socioCpf,
+                m_socioCargo: dados.socioCargo, m_socioTel: dados.socioTelefone, m_socioEmail: dados.socioEmail,
+                m_endLog: dados.endLogradouro, m_endBairro: dados.endBairro, m_endCidade: dados.endCidade,
+                m_endCep: dados.endCep, m_agencia: dados.agencia, m_conta: dados.conta, m_dv: dados.dv
+            }).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            });
+
+            // Dados unificados
+            dadosEmpresa = { ...dadosEmpresa, ...dados };
+            atualizarBotoes();
+            showToast('Dados extraídos e preenchidos com sucesso!', 'success');
+        }
+
+        function coletarDadosManual() {
+            return {
+                razaoSocial: document.getElementById('m_razaoSocial').value.trim(),
+                nomeFantasia: document.getElementById('m_nomeFantasia').value.trim(),
+                cnpj: document.getElementById('m_cnpj').value.trim(),
+                situacao: document.getElementById('m_situacao').value,
+                segmento: document.getElementById('m_segmento').value,
+                capital: parseCurrency(document.getElementById('m_capital').value),
+                inscricaoEstadual: document.getElementById('m_ie').value.trim(),
+                inscricaoMunicipal: document.getElementById('m_im').value.trim(),
+                socioNome: document.getElementById('m_socioNome').value.trim(),
+                socioCpf: document.getElementById('m_socioCpf').value.trim(),
+                socioCargo: document.getElementById('m_socioCargo').value,
+                socioTelefone: document.getElementById('m_socioTel').value.trim(),
+                socioEmail: document.getElementById('m_socioEmail').value.trim(),
+                endLogradouro: document.getElementById('m_endLog').value.trim(),
+                endBairro: document.getElementById('m_endBairro').value.trim(),
+                endCidade: document.getElementById('m_endCidade').value.trim(),
+                endCep: document.getElementById('m_endCep').value.trim(),
+                agencia: document.getElementById('m_agencia').value.trim(),
+                conta: document.getElementById('m_conta').value.trim(),
+                dv: document.getElementById('m_dv').value.trim(),
+            };
+        }
+
+        function validarDados(dados) {
+            if (!dados.razaoSocial) return 'Razão Social é obrigatória';
+            if (!dados.cnpj || dados.cnpj.replace(/\D/g, '').length !== 14) return 'CNPJ inválido (14 dígitos)';
+            if (!dados.socioNome) return 'Nome do sócio é obrigatório';
+            if (!dados.socioCpf || dados.socioCpf.replace(/\D/g, '').length !== 11) return 'CPF do sócio inválido (11 dígitos)';
+            return null;
+        }
+
+        function atualizarBotoes() {
+            const temDados = dadosEmpresa.razaoSocial && dadosEmpresa.cnpj;
+            document.getElementById('btnGerarPDF').disabled = !temDados;
+            document.getElementById('btnGerarImg').disabled = !temDados;
+        }
+
+        // ========== ABAS ==========
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-tab]').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+                btn.classList.add('active'); btn.setAttribute('aria-selected', 'true');
+                document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+            });
+        });
+
+        // ========== GRID DE SIMULAÇÕES ==========
+        function renderSimulacoesGrid() {
+            const grid = document.getElementById('simulacoesGrid');
+            grid.innerHTML = SIMULACOES.map(s => `
+                <button type="button" class="sim-btn p-3 border-2 rounded-lg text-left transition-all ${
+                    s.id === simulacaoSelecionada
+                        ? 'border-red-500 bg-red-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                }" data-sim="${s.id}">
+                    <div class="flex items-start gap-2">
+                        <span class="text-xl">${s.icon}</span>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium text-sm text-gray-900 truncate">${s.nome}</p>
+                            <p class="text-xs text-gray-500 truncate">${s.desc}</p>
+                        </div>
+                        ${s.id === simulacaoSelecionada ? '<svg class="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>' : ''}
+                    </div>
+                </button>
+            `).join('');
+
+            grid.querySelectorAll('.sim-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    simulacaoSelecionada = btn.dataset.sim;
+                    renderSimulacoesGrid();
+                });
+            });
+        }
+
+        // ========== GERAÇÃO DE CONTEÚDO PDF ==========
+        function gerarConteudoPDF(dados, tipo) {
+            const now = new Date();
+            const prazo30 = addDays(now, 30);
+            const capital = dados.capital || 30000;
+
+            // Cálculos específicos por tipo
+            let calculos = {};
+            switch (tipo) {
+                case 'pronampe':
+                    calculos = {
+                        valorSolicitado: Math.min(capital * 3, 150000),
+                        taxaAno: 6.0, // Selic + 6%
+                        prazoMeses: 48,
+                        carenciaMeses: 11,
+                        iof: 0,
+                        cet: 0
+                    };
+                    calculos.parcela = calculos.valorSolicitado / (calculos.prazoMeses - calculos.carenciaMeses);
+                    calculos.cet = calculos.taxaAno + 1.5;
+                    break;
+                case 'credito':
+                    calculos = {
+                        limiteCC: capital * 0.5,
+                        chequeEspecial: capital * 0.2,
+                        cartaoBNDES: capital * 1.5,
+                        taxaCC: 1.8, // a.m.
+                        taxaCE: 8.5, // a.m.
+                    };
+                    break;
+                case 'capitalgiro':
+                    calculos = {
+                        valor: capital * 2,
+                        taxaMes: 2.1,
+                        prazo: 24,
+                        iof: 0.0038 * 24,
+                        cet: 2.1 * 12 * 1.3
+                    };
+                    calculos.parcela = calculos.valor * (calculos.taxaMes/100) / (1 - Math.pow(1 + calculos.taxaMes/100, -calculos.prazo));
+                    calculos.total = calculos.parcela * calculos.prazo;
+                    break;
+                case 'antecipacao':
+                    calculos = {
+                        valorDisponivel: capital * 3,
+                        taxaMes: 1.5,
+                        prazoDias: 30,
+                        iofDia: 0.0038
+                    };
+                    calculos.custoTotal = calculos.valorDisponivel * (calculos.taxaMes/100) * (calculos.prazoDias/30);
+                    calculos.liquido = calculos.valorDisponivel - calculos.custoTotal;
+                    break;
+                default: // pendencia
+                    calculos = { prazoRegularizacao: formatDate(prazo30) };
+            }
+
+            // Template HTML para PDF
+            return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { margin: 20mm; size: A4; }
+        * { font-family: 'Helvetica', 'Arial', sans-serif; box-sizing: border-box; }
+        body { margin: 0; padding: 0; color: #1a1a1a; line-height: 1.4; font-size: 11px; }
+        .page { width: 100%; min-height: 100%; padding: 0; }
+        .header { border-bottom: 3px solid #E60012; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+        .logo-box { width: 60px; height: 60px; background: #E60012; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+        .logo-box svg { width: 36px; height: 36px; }
+        .header-info h1 { font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 0 0 4px; }
+        .header-info p { font-size: 10px; color: #666; margin: 0; }
+        .header-meta { text-align: right; font-size: 9px; color: #666; line-height: 1.6; }
+        .section { margin-bottom: 16px; page-break-inside: avoid; }
+        .section-title { font-size: 12px; font-weight: 700; color: #E60012; border-bottom: 1px solid #E60012; padding-bottom: 4px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+        .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .info-item { background: #fafafa; border: 1px solid #eee; border-radius: 4px; padding: 8px 10px; }
+        .info-item.full { grid-column: span 2; }
+        .info-label { font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 2px; font-weight: 600; }
+        .info-value { font-size: 11px; font-weight: 500; color: #1a1a1a; word-break: break-word; }
+        .info-value.mono { font-family: 'Courier New', monospace; }
+        .calc-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .calc-table th { background: #E60012; color: white; padding: 8px 6px; text-align: left; font-weight: 600; }
+        .calc-table td { padding: 7px 6px; border-bottom: 1px solid #eee; }
+        .calc-table tr:last-child td { border-bottom: 2px solid #E60012; font-weight: 700; }
+        .calc-table td.num { text-align: right; font-family: 'Courier New', monospace; }
+        .alert-box { background: #fff0f0; border: 1px solid #ffcccc; border-left: 4px solid #E60012; border-radius: 4px; padding: 12px; margin: 12px 0; }
+        .alert-box.warning { background: #fffbf0; border-color: #ffe0aa; border-left-color: #ffaa00; }
+        .alert-box-title { font-weight: 700; color: #E60012; margin-bottom: 4px; font-size: 10px; }
+        .alert-box.warning .alert-box-title { color: #cc8800; }
+        .alert-box p { margin: 0; font-size: 9px; color: #666; line-height: 1.5; }
+        .footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid #eee; font-size: 8px; color: #999; text-align: center; line-height: 1.6; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+        .badge.ativa { background: #e8f5e9; color: #2e7d32; }
+        .badge.pendente { background: #fff8e1; color: #f57f17; }
+        .badge.bloqueada { background: #fdeaea; color: #c62828; }
+        .page-break { page-break-before: always; }
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body>
+<div class="page">
+    <!-- HEADER -->
+    <div class="header">
+        <div class="flex items-center gap-12">
+            <div class="logo-box">
+                <svg viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            </div>
+            <div class="header-info">
+                <h1>Banco Bradesco S.A.</h1>
+                <p>Net Empresa • Internet Banking Empresarial</p>
+            </div>
+        </div>
+        <div class="header-meta">
+            <div><strong>Data/Hora:</strong> ${formatDateTime(now)}</div>
+            <div><strong>Documento:</strong> Simulação ${SIMULACOES.find(s => s.id === tipo).nome}</div>
+            <div><strong>Protocolo:</strong> ${'BRD' + Date.now().toString().slice(-8)}</div>
+        </div>
+    </div>
+
+    <!-- DADOS DA EMPRESA -->
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+            Dados da Empresa
+        </div>
+        <div class="info-grid">
+            <div class="info-item"><div class="info-label">Razão Social</div><div class="info-value">${dados.razaoSocial || 'Não informado'}</div></div>
+            <div class="info-item"><div class="info-label">Nome Fantasia</div><div class="info-value">${dados.nomeFantasia || 'Não informado'}</div></div>
+            <div class="info-item"><div class="info-label">CNPJ</div><div class="info-value mono">${dados.cnpj || 'Não informado'}</div></div>
+            <div class="info-item"><div class="info-label">Situação Cadastral</div><div class="info-value"><span class="badge ${dados.situacao?.toLowerCase() === 'ativa' ? 'ativa' : 'pendente'}">${dados.situacao || 'ATIVA'}</span></div></div>
+            <div class="info-item"><div class="info-label">Segmento</div><div class="info-value">${dados.segmento || 'MICROEMPRESA (ME)'}</div></div>
+            <div class="info-item"><div class="info-label">Capital Social</div><div class="info-value">${formatBRL(dados.capital || 0)}</div></div>
+            <div class="info-item full"><div class="info-label">Inscrição Estadual</div><div class="info-value">${dados.inscricaoEstadual || 'ISENTO'}</div></div>
+            <div class="info-item full"><div class="info-label">Inscrição Municipal</div><div class="info-value">${dados.inscricaoMunicipal || 'Não informado'}</div></div>
+            <div class="info-item full"><div class="info-label">Endereço</div><div class="info-value">${[dados.endLogradouro, dados.endBairro, dados.endCidade, dados.endCep].filter(Boolean).join(' - ') || 'Não informado'}</div></div>
+            <div class="info-item"><div class="info-label">Telefone</div><div class="info-value">${dados.telefone || 'Não informado'}</div></div>
+            <div class="info-item"><div class="info-label">E-mail</div><div class="info-value">${dados.email || 'Não informado'}</div></div>
+        </div>
+    </div>
+
+    <!-- SÓCIOS -->
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+            Quadro Societário / Responsáveis
+        </div>
+        <div class="info-grid">
+            <div class="info-item"><div class="info-label">Sócio Principal</div><div class="info-value">${dados.socioNome || 'Não informado'}</div></div>
+            <div class="info-item"><div class="info-label">CPF</div><div class="info-value mono">${dados.socioCpf || 'Não informado'}</div></div>
+            <div class="info-item"><div class="info-label">Cargo / Função</div><div class="info-value">${dados.socioCargo || 'SÓCIO ADMINISTRADOR'}</div></div>
+            <div class="info-item"><div class="info-label">Telefone</div><div class="info-value">${dados.socioTelefone || 'Não informado'}</div></div>
+            <div class="info-item full"><div class="info-label">E-mail</div><div class="info-value">${dados.socioEmail || 'Não informado'}</div></div>
+        </div>
+        ${dados.socios && dados.socios.length > 1 ? `
+        <div class="info-grid" style="margin-top: 8px;">
+            ${dados.socios.slice(1).map((s, i) => `
+                <div class="info-item full"><div class="info-label">Sócio ${i+2}</div><div class="info-value">${s.nome || ''} ${s.cpf ? `• ${s.cpf}` : ''} ${s.cargo ? `• ${s.cargo}` : ''}</div></div>
+            `).join('')}
+        </div>
+        ` : ''}
+    </div>
+
+    ${gerarSecaoEspecifica(tipo, dados, calculos)}
+
+    <!-- DADOS BANCÁRIOS -->
+    ${(dados.agencia || dados.conta) ? `
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4zm0 4v1h16V8H4zm0 4v1h16v-1H4z"/></svg>
+            Dados Bancários (Conta Bradesco)
+        </div>
+        <div class="info-grid">
+            <div class="info-item"><div class="info-label">Agência</div><div class="info-value mono">${dados.agencia || '0000'}</div></div>
+            <div class="info-item"><div class="info-label">Conta Corrente</div><div class="info-value mono">${dados.conta || '000000'}-${dados.dv || '0'}</div></div>
+        </div>
+    </div>
+    ` : ''}
+
+    <!-- RODAPÉ -->
+    <div class="footer">
+        <p><strong>Banco Bradesco S.A.</strong> • CNPJ 60.746.948/0001-12 • Cidade de Deus, s/n - Vila Yara - Osasco/SP - CEP 06029-900</p>
+        <p>Esta é uma simulação gerada automaticamente. Valores e condições sujeitos a análise de crédito e aprovação pelo Banco.</p>
+        <p>Consulte as tarifas e condições vigentes em www.bradesco.com.br ou na sua agência.</p>
+        <p>Documento gerado em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
+    </div>
+</div>
+</body>
+</html>`;
+        }
+
+        function gerarSecaoEspecifica(tipo, dados, calc) {
+            const capital = dados.capital || 30000;
+            switch (tipo) {
+                case 'pendencia':
+                    return `
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            Pendência de Atualização Cadastral
+        </div>
+        <div class="alert-box">
+            <div class="alert-box-title">⚠ Atenção: Cadastro Desatualizado</div>
+            <p>Identificamos que o cadastro da empresa <strong>${dados.razaoSocial}</strong> (CNPJ ${dados.cnpj}) possui dados cadastrais pendentes de atualização há mais de 180 dias.</p>
+            <p>Conforme <strong>Resolução CMN nº 4.967/2021</strong> e <strong>Circular BCB nº 3.978/2020</strong>, a atualização periódica de dados cadastrais é obrigatória para manutenção da conta ativa e acesso aos serviços do Bradesco Net Empresa.</p>
+        </div>
+        <div class="info-grid">
+            <div class="info-item"><div class="info-label">Prazo para Regularização</div><div class="info-value"><strong>${calc.prazoRegularizacao}</strong> (30 dias corridos)</div></div>
+            <div class="info-item"><div class="info-label">Consequência da Não Regularização</div><div class="info-value">Restrição de movimentações (TED, PIX, boletos, cheques)</div></div>
+            <div class="info-item full"><div class="info-label">Documentos Necessários</div><div class="info-value">Contrato Social atualizado • Documentos dos sócios (RG/CPF) • Comprovante de endereço da empresa • Comprovante de endereço dos sócios • Última declaração de IRPF dos sócios</div></div>
+        </div>
+        <div class="alert-box warning">
+            <div class="alert-box-title">📋 Como Regularizar</div>
+            <p>1. Acesse o Bradesco Net Empresa com seu certificado digital<br>2. Menu: Cadastros → Atualização Cadastral → Pessoa Jurídica<br>3. Anexe os documentos digitalizados (PDF, max 5MB cada)<br>4. Assine digitalmente e envie • O prazo de análise é de até 5 dias úteis</p>
+        </div>
+    </div>`;
+
+                case 'pronampe':
+                    return `
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+            Simulação PRONAMPE - Capital de Giro
+        </div>
+        <div class="alert-box">
+            <div class="alert-box-title">🏛️ Programa Nacional de Apoio às Microempresas e Empresas de Pequeno Porte</div>
+            <p>Linha de crédito emergencial com garantia do <strong>FGO (Fundo Garantidor de Operações)</strong>, destinada a Microempresas (ME) e Empresas de Pequeno Porte (EPP) com faturamento até R$ 4,8 milhões/ano.</p>
+        </div>
+        <table class="calc-table">
+            <thead><tr><th>Parâmetro</th><th class="num">Valor</th></tr></thead>
+            <tbody>
+                <tr><td>Valor Solicitado (até 30% do faturamento ou 3x Capital)</td><td class="num">${formatBRL(calc.valorSolicitado)}</td></tr>
+                <tr><td>Taxa de Juros (a.a.) - Selic + 6%</td><td class="num">${calc.taxaAno.toFixed(2)}%</td></tr>
+                <tr><td>Prazo Total</td><td class="num">${calc.prazoMeses} meses</td></tr>
+                <tr><td>Carência</td><td class="num">${calc.carenciaMeses} meses</td></tr>
+                <tr><td>Parcelas (após carência)</td><td class="num">${calc.prazoMeses - calc.carenciaMeses} x ${formatBRL(calc.parcela)}</td></tr>
+                <tr><td>IOF (isenção temporária conforme legislação)</td><td class="num">${formatBRL(calc.iof)}</td></tr>
+                <tr><td><strong>CET (Custo Efetivo Total) a.a.</strong></td><td class="num"><strong>${calc.cet.toFixed(2)}%</strong></td></tr>
+                <tr><td><strong>Valor Total a Pagar</strong></td><td class="num"><strong>${formatBRL(calc.parcela * (calc.prazoMeses - calc.carenciaMeses))}</strong></td></tr>
+            </tbody>
+        </table>
+        <div class="alert-box warning" style="margin-top: 12px;">
+            <div class="alert-box-title">📌 Condições Importantes</div>
+            <p>• Garantia: FGO cobre até 80% da operação • Destinação: Exclusivamente capital de giro<br>• Contratação: Sujeita à análise de crédito e disponibilidade de limite FGO<br>• Documentação: Contrato social, balanços, DRE, declaração de faturamento</p>
+        </div>
+    </div>`;
+
+                case 'credito':
+                    return `
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4zm0 4v1h16V8H4zm0 4v1h16v-1H4z"/></svg>
+            Análise de Crédito e Limites Disponíveis
+        </div>
+        <div class="alert-box">
+            <div class="alert-box-title">💳 Limites Pré-Aprovados Baseados no Relacionamento</div>
+            <p>Valores simulados com base no capital social (R$ ${formatBRL(capital)}), tempo de relacionamento e fluxo de caixa da conta. Sujeitos a análise cadastral e de crédito no momento da contratação.</p>
+        </div>
+        <table class="calc-table">
+            <thead><tr><th>Produto</th><th class="num">Limite Disponível</th><th class="num">Taxa (a.m.)</th><th class="num">Observação</th></tr></thead>
+            <tbody>
+                <tr><td>Conta Garantida / Capital de Giro Automático</td><td class="num">${formatBRL(calc.limiteCC)}</td><td class="num">${calc.taxaCC.toFixed(2)}%</td><td>Com garantia de recebíveis</td></tr>
+                <tr><td>Cheque Especial Empresarial</td><td class="num">${formatBRL(calc.chequeEspecial)}</td><td class="num">${calc.taxaCE.toFixed(2)}%</td><td>Uso rotativo, cobrança diária</td></tr>
+                <tr><td>Cartão BNDES</td><td class="num">${formatBRL(calc.cartaoBNDES)}</td><td class="num">Conforme BNDES</td><td>Investimentos e aquisições</td></tr>
+                <tr><td><strong>Total de Crédito Disponível</strong></td><td class="num"><strong>${formatBRL(calc.limiteCC + calc.chequeEspecial + calc.cartaoBNDES)}</strong></td><td class="num">-</td><td>-</td></tr>
+            </tbody>
+        </table>
+        <div class="info-grid" style="margin-top: 12px;">
+            <div class="info-item"><div class="info-label">Score Interno Bradesco</div><div class="info-value">AAA (Excelente)</div></div>
+            <div class="info-item"><div class="info-label">Tempo de Relacionamento</div><div class="info-value">> 24 meses</div></div>
+            <div class="info-item"><div class="info-label">Fluxo Médio Mensal</div><div class="info-value">${formatBRL(capital * 1.5)}</div></div>
+        </div>
+    </div>`;
+
+                case 'capitalgiro':
+                    return `
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Simulação Capital de Giro - Linha Tradicional
+        </div>
+        <table class="calc-table">
+            <thead><tr><th>Parâmetro</th><th class="num">Valor</th></tr></thead>
+            <tbody>
+                <tr><td>Valor do Empréstimo (até 2x Capital Social)</td><td class="num">${formatBRL(calc.valor)}</td></tr>
+                <tr><td>Taxa de Juros (a.m.)</td><td class="num">${calc.taxaMes.toFixed(2)}%</td></tr>
+                <tr><td>Prazo</td><td class="num">${calc.prazo} meses</td></tr>
+                <tr><td>Sistema de Amortização</td><td class="num">Tabela Price (parcelas fixas)</td></tr>
+                <tr><td>IOF Total (aprox.)</td><td class="num">${formatBRL(calc.valor * calc.iof)}</td></tr>
+                <tr><td><strong>Valor da Parcela Mensal</strong></td><td class="num"><strong>${formatBRL(calc.parcela)}</strong></td></tr>
+                <tr><td><strong>Total de Juros</strong></td><td class="num"><strong>${formatBRL(calc.total - calc.valor)}</strong></td></tr>
+                <tr><td><strong>Total a Pagar (Principal + Juros + IOF)</strong></td><td class="num"><strong>${formatBRL(calc.total + calc.valor * calc.iof)}</strong></td></tr>
+                <tr><td><strong>CET (Custo Efetivo Total) a.a.</strong></td><td class="num"><strong>${calc.cet.toFixed(2)}%</strong></td></tr>
+            </tbody>
+        </table>
+        <div class="alert-box warning" style="margin-top: 12px;">
+            <div class="alert-box-title">📌 Observações</div>
+            <p>• Taxa varia conforme perfil de risco, garantias e relacionamento<br>• IOF: 0,38% na contratação + 0,0041% ao dia<br>• Possibilidade de carência de até 90 dias (com acréscimo na taxa)<br>• Garantias aceitas: Recebíveis, Imóveis, Veículos, Aplicações Financeiras, Aval</p>
+        </div>
+    </div>`;
+
+                case 'antecipacao':
+                    return `
+    <div class="section">
+        <div class="section-title">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Simulação Antecipação de Recebíveis
+        </div>
+        <div class="alert-box">
+            <div class="alert-box-title">📄 Desconto de Duplicatas, Boletos e Cheques</div>
+            <p>Antecipe seus recebíveis e melhore o fluxo de caixa. Taxa competitiva, crédito rápido, sem burocracia.</p>
+        </div>
+        <table class="calc-table">
+            <thead><tr><th>Parâmetro</th><th class="num">Valor</th></tr></thead>
+            <tbody>
+                <tr><td>Valor Disponível para Antecipação (até 3x Capital)</td><td class="num">${formatBRL(calc.valorDisponivel)}</td></tr>
+                <tr><td>Taxa de Desconto (a.m.)</td><td class="num">${calc.taxaMes.toFixed(2)}%</td></tr>
+                <tr><td>Prazo Médio dos Recebíveis</td><td class="num">${calc.prazoDias} dias</td></tr>
+                <tr><td>Custo do Desconto (taxa × prazo/30)</td><td class="num">${formatBRL(calc.custoTotal)}</td></tr>
+                <tr><td>IOF (0,0038% ao dia × ${calc.prazoDias} dias)</td><td class="num">${formatBRL(calc.valorDisponivel * calc.iofDia * calc.prazoDias)}</td></tr>
+                <tr><td><strong>Valor Líquido a Receber</strong></td><td class="num"><strong>${formatBRL(calc.liquido)}</strong></td></tr>
+                <tr><td><strong>CET (Custo Efetivo Total) a.a.</strong></td><td class="num"><strong>${(calc.taxaMes * 12 * 1.15).toFixed(2)}%</strong></td></tr>
+            </tbody>
+        </table>
+        <div class="info-grid" style="margin-top: 12px;">
+            <div class="info-item"><div class="info-label">Tipos de Recebíveis Aceitos</div><div class="info-value">Duplicatas mercantis • Boletos registrados • Cheques pré-datados • Cartões de crédito (recebíveis futuros)</div></div>
+            <div class="info-item"><div class="info-label">Prazo para Liberação</div><div class="info-value">Até 2h após aprovação (horário comercial)</div></div>
+        </div>
+    </div>`;
+            }
+        }
+
+        // ========== GERAR PDF ==========
+        async function gerarPDF() {
+            const erro = validarDados(dadosEmpresa);
+            if (erro) { showToast(erro, 'error'); return; }
+
+            showToast('Gerando PDF profissional...', 'info');
+            document.getElementById('btnGerarPDF').disabled = true;
+            document.getElementById('btnGerarPDF').innerHTML = '<svg class="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Gerando...';
+
+            try {
+                const htmlContent = gerarConteudoPDF(dadosEmpresa, simulacaoSelecionada);
+
+                // Usar html2canvas + jsPDF para melhor qualidade
+                const container = document.createElement('div');
+                container.innerHTML = htmlContent;
+                container.style.position = 'absolute';
+                container.style.left = '-9999px';
+                container.style.top = '0';
+                document.body.appendChild(container);
+
+                const page = container.querySelector('.page');
+                const canvas = await html2canvas(page, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    width: page.scrollWidth,
+                    height: page.scrollHeight
+                });
+
+                document.body.removeChild(container);
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+                const imgWidth = 210;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                const imgData = canvas.toDataURL('image/png', 1.0);
+
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= 297;
+
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= 297;
+                }
+
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+                const nomeArquivo = `Bradesco_${SIMULACOES.find(s => s.id === simulacaoSelecionada).nome.replace(/\s+/g, '_')}_${dadosEmpresa.razaoSocial?.replace(/[^A-Z0-9]/gi, '_').slice(0, 30)}_${timestamp}.pdf`;
+
+                pdf.save(nomeArquivo);
+                showToast('PDF gerado e baixado com sucesso!', 'success');
+            } catch (e) {
+                console.error(e);
+                showToast('Erro ao gerar PDF. Tente novamente.', 'error');
+            } finally {
+                document.getElementById('btnGerarPDF').disabled = false;
+                document.getElementById('btnGerarPDF').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg> Gerar PDF Profissional';
+            }
+        }
+
+        // ========== GERAR IMAGEM (PRINT STYLE) ==========
+        async function gerarImagem() {
+            const erro = validarDados(dadosEmpresa);
+            if (erro) { showToast(erro, 'error'); return; }
+
+            showToast('Gerando imagem estilo print...', 'info');
+            document.getElementById('btnGerarImg').disabled = true;
+            document.getElementById('btnGerarImg').innerHTML = '<svg class="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Gerando...';
+
+            try {
+                // Renderizar o frame de simulação na tela escondida
+                await renderScreenSimulation(dadosEmpresa, simulacaoSelecionada);
+
+                const frame = document.getElementById('screenSimFrame');
+                const canvas = await html2canvas(frame, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#F5F5F5',
+                    width: frame.scrollWidth,
+                    height: frame.scrollHeight
+                });
+
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+                link.download = `Bradesco_Print_${SIMULACOES.find(s => s.id === simulacaoSelecionada).nome.replace(/\s+/g, '_')}_${timestamp}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+
+                showToast('Imagem (print style) baixada com sucesso!', 'success');
+            } catch (e) {
+                console.error(e);
+                showToast('Erro ao gerar imagem. Tente novamente.', 'error');
+            } finally {
+                document.getElementById('btnGerarImg').disabled = false;
+                document.getElementById('btnGerarImg').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Gerar Imagem (Print Style)';
+            }
+        }
+
+        // ========== RENDERIZAÇÃO TELA (PRINT STYLE) ==========
+        async function renderScreenSimulation(dados, tipo) {
+            const now = new Date();
+            const capital = dados.capital || 30000;
+
+            // Cálculos
+            let calc = {};
+            switch (tipo) {
+                case 'pronampe':
+                    calc = { valor: Math.min(capital * 3, 150000), taxa: 6.0, prazo: 48, carencia: 11, parcela: Math.min(capital * 3, 150000) / 37 };
+                    break;
+                case 'credito':
+                    calc = { cc: capital * 0.5, ce: capital * 0.2, bndes: capital * 1.5 };
+                    break;
+                case 'capitalgiro':
+                    calc = { valor: capital * 2, taxa: 2.1, prazo: 24, parcela: (capital * 2 * 0.021) / (1 - Math.pow(1.021, -24)) };
+                    break;
+                case 'antecipacao':
+                    calc = { valor: capital * 3, taxa: 1.5, prazo: 30, liquido: capital * 3 * 0.985 };
+                    break;
+                default:
+                    calc = { prazo: formatDate(addDays(now, 30)) };
+            }
+
+            const sim = SIMULACOES.find(s => s.id === tipo);
+
+            const html = `
+<div class="simulation-frame" id="screenSimFrame">
+    <!-- Header Bradesco Net Empresa -->
+    <div class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bradesco-red-bg rounded flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            </div>
+            <div>
+                <h2 class="text-lg font-bold text-gray-900">Bradesco Net Empresa</h2>
+                <p class="text-xs text-gray-500">Internet Banking Empresarial</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 text-xs text-gray-500">
+            <span>Ag: <strong class="font-mono">${dados.agencia || '1234'}</strong></span>
+            <span>C/C: <strong class="font-mono">${dados.conta || '567890'}-${dados.dv || '1'}</strong></span>
+            <span class="px-2 py-0.5 bg-gray-100 rounded">${formatDateTime(now)}</span>
+        </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="bg-gray-50 border-b border-gray-200 px-6 py-2">
+        <div class="flex items-center gap-4 text-sm text-gray-600">
+            <span>Início</span><span class="text-gray-300">›</span>
+            <span>Cadastros</span><span class="text-gray-300">›</span>
+            <span>Simulações</span><span class="text-gray-300">›</span>
+            <span class="font-medium text-gray-900">${sim.nome}</span>
+        </div>
+    </nav>
+
+    <!-- Content -->
+    <div class="p-6">
+        <!-- Title -->
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900 mb-1">${sim.nome}</h1>
+            <p class="text-sm text-gray-500">${sim.desc}</p>
+        </div>
+
+        <!-- Empresa Info Bar -->
+        <div class="bg-gray-50 rounded-lg p-4 mb-6 border border-gray-200">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                <div><span class="text-gray-500 block">Razão Social</span><span class="font-medium">${dados.razaoSocial}</span></div>
+                <div><span class="text-gray-500 block">CNPJ</span><span class="font-mono font-medium">${dados.cnpj}</span></div>
+                <div><span class="text-gray-500 block">Segmento</span><span class="font-medium">${dados.segmento}</span></div>
+                <div><span class="text-gray-500 block">Capital</span><span class="font-medium">${formatBRL(capital)}</span></div>
+            </div>
+        </div>
+
+        ${renderScreenSimulacao(tipo, dados, calc)}
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-3 pt-6 border-t border-gray-200 mt-6">
+            <button class="flex-1 min-w-[160px] bradesco-red-bg hover:bg-red-700 text-white font-semibold py-3 px-6 rounded-lg">Contratar / Simular</button>
+            <button class="flex-1 min-w-[160px] bg-white hover:bg-gray-50 text-gray-700 font-semibold py-3 px-6 rounded-lg border border-gray-300">Salvar Simulação</button>
+            <button class="flex-1 min-w-[160px] bg-white hover:bg-gray-50 text-gray-700 font-semibold py-3 px-6 rounded-lg border border-gray-300">Imprimir</button>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-6 pt-4 border-t border-gray-200 text-center text-xs text-gray-500">
+            <p>Bradesco S.A. - Todos os direitos reservados</p>
+            <p class="mt-1">Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
+        </div>
+    </div>
+</div>`;
+
+            const container = document.getElementById('screenPreviewContent');
+            container.innerHTML = html;
+        }
+
+        function renderScreenSimulacao(tipo, dados, calc) {
+            switch (tipo) {
+                case 'pendencia':
+                    return `
+        <!-- Alert -->
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 flex items-start gap-3">
+            <svg class="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+            <div>
+                <p class="text-sm font-medium text-red-800">Atenção: Cadastro desatualizado</p>
+                <p class="text-sm text-red-700 mt-1">Sua empresa possui dados cadastrais pendentes de atualização há mais de 180 dias. Conforme normas do Banco Central (Resolução CMN 4.967), a atualização é obrigatória para manutenção da conta ativa.</p>
+            </div>
+        </div>
+
+        <!-- Dados Empresa -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>Dados da Empresa</h2>
+            <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-gray-200">
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Razão Social</label><p class="font-medium text-gray-900">${dados.razaoSocial}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Nome Fantasia</label><p class="font-medium text-gray-900">${dados.nomeFantasia || '-'}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">CNPJ</label><p class="font-mono font-medium text-gray-900">${dados.cnpj}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Inscrição Estadual</label><p class="font-medium text-gray-900">${dados.inscricaoEstadual || 'ISENTO'}</p></div>
+                    <div class="p-4 md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Inscrição Municipal</label><p class="font-medium text-gray-900">${dados.inscricaoMunicipal || '-'}</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sócio -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>Responsável Legal</h2>
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div><label class="text-xs font-medium text-gray-500 block">CPF</label><p class="font-mono font-medium text-gray-900">${dados.socioCpf}</p></div>
+                    <div class="md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Nome Completo</label><p class="font-medium text-gray-900">${dados.socioNome}</p></div>
+                    <div><label class="text-xs font-medium text-gray-500 block">Cargo</label><p class="font-medium text-gray-900">${dados.socioCargo}</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prazo -->
+        <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+            <div class="flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                <span class="text-sm font-medium text-amber-800">Prazo para regularização: <strong>${calc.prazo}</strong> (30 dias corridos)</span>
+            </div>
+            <p class="text-sm text-amber-700">Caso a atualização não seja realizada no prazo, a conta poderá ter movimentações restritas conforme Resolução CMN nº 4.967/2021.</p>
+        </div>`;
+
+                case 'pronampe':
+                    return `
+        <!-- Card Principal -->
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+            <div class="bg-red-50 border-b border-red-100 px-6 py-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bradesco-red-bg rounded-lg flex items-center justify-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg></div>
+                    <div>
+                        <h3 class="font-bold text-gray-900">PRONAMPE - Capital de Giro</h3>
+                        <p class="text-sm text-gray-600">Programa Nacional de Apoio às Microempresas e Empresas de Pequeno Porte</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Valor Disponível</p><p class="text-2xl font-bold text-gray-900">${formatBRL(calc.valor)}</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Taxa a.a. (Selic + 6%)</p><p class="text-2xl font-bold bradesco-red">${calc.taxa.toFixed(1)}%</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Prazo Total</p><p class="text-2xl font-bold text-gray-900">${calc.prazo} meses</p></div>
+                </div>
+                <div class="border-t border-gray-200 pt-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-green-50 border border-green-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Carência</p><p class="text-xl font-bold text-green-700">${calc.carencia} meses</p></div>
+                        <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Parcelas</p><p class="text-xl font-bold text-blue-700">${calc.prazo - calc.carencia}x ${formatBRL(calc.parcela)}</p></div>
+                        <div class="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total a Pagar</p><p class="text-xl font-bold text-amber-700">${formatBRL(calc.parcela * (calc.prazo - calc.carencia))}</p></div>
+                    </div>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm">
+                    <p class="font-medium text-blue-800 mb-1">✓ Garantia FGO (até 80%) • ✓ Destinação: Capital de Giro • ✓ Sem garantia real adicional</p>
+                    <p class="text-blue-700">Sujeito à análise de crédito e disponibilidade de limite do FGO.</p>
+                </div>
+            </div>
+        </div>`;
+
+                case 'credito':
+                    return `
+        <div class="space-y-4">
+            <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 px-6 py-3">
+                    <h3 class="font-bold text-gray-900 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4zm0 4v1h16V8H4zm0 4v1h16v-1H4z"/></svg>Limites Pré-Aprovados</h3>
+                </div>
+                <div class="p-6 space-y-3">
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div class="flex items-center gap-3"><div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center"><svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><div><p class="font-medium text-gray-900">Conta Garantida</p><p class="text-xs text-gray-500">Capital de giro automático</p></div></div><div class="text-right"><p class="text-xl font-bold text-gray-900">${formatBRL(calc.cc)}</p><p class="text-xs text-gray-500">Taxa: ${calc.taxaCC}% a.m.</p></div></div>
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div class="flex items-center gap-3"><div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center"><svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg></div><div><p class="font-medium text-gray-900">Cheque Especial</p><p class="text-xs text-gray-500">Rotativo emergencial</p></div></div><div class="text-right"><p class="text-xl font-bold text-gray-900">${formatBRL(calc.ce)}</p><p class="text-xs text-gray-500">Taxa: ${calc.taxaCE}% a.m.</p></div></div>
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div class="flex items-center gap-3"><div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center"><svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg></div><div><p class="font-medium text-gray-900">Cartão BNDES</p><p class="text-xs text-gray-500">Investimentos e aquisições</p></div></div><div class="text-right"><p class="text-xl font-bold text-gray-900">${formatBRL(calc.bndes)}</p><p class="text-xs text-gray-500">Taxa: Conforme BNDES</p></div></div>
+                </div>
+            </div>
+            <div class="bg-green-50 border border-green-100 rounded-lg p-4 text-center">
+                <p class="font-medium text-green-800">Total de Crédito Disponível: <span class="text-xl font-bold">${formatBRL(calc.cc + calc.ce + calc.bndes)}</span></p>
+            </div>
+        </div>`;
+
+                case 'capitalgiro':
+                    return `
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+            <div class="bg-red-50 border-b border-red-100 px-6 py-4">
+                <h3 class="font-bold text-gray-900 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Capital de Giro - Simulação</h3>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Valor</p><p class="text-2xl font-bold text-gray-900">${formatBRL(calc.valor)}</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Taxa a.m.</p><p class="text-2xl font-bold bradesco-red">${calc.taxa.toFixed(2)}%</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Prazo</p><p class="text-2xl font-bold text-gray-900">${calc.prazo} meses</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Sistema</p><p class="text-2xl font-bold text-gray-900">Price</p></div>
+                </div>
+                <div class="border-t border-gray-200 pt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-green-50 border border-green-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Parcela Mensal</p><p class="text-2xl font-bold text-green-700">${formatBRL(calc.parcela)}</p></div>
+                    <div class="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total Juros</p><p class="text-2xl font-bold text-amber-700">${formatBRL(calc.parcela * calc.prazo - calc.valor)}</p></div>
+                    <div class="bg-red-50 border border-red-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total a Pagar</p><p class="text-2xl font-bold text-red-700">${formatBRL(calc.parcela * calc.prazo)}</p></div>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm">
+                    <p class="font-medium text-blue-800 mb-1">CET: ${(calc.taxa * 12 * 1.3).toFixed(2)}% a.a. • IOF incluso</p>
+                    <p class="text-blue-700">Taxa final sujeita a análise de risco, garantias e relacionamento.</p>
+                </div>
+            </div>
+        </div>`;
+
+                case 'antecipacao':
+                    return `
+        <div class="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+            <div class="bg-red-50 border-b border-red-100 px-6 py-4">
+                <h3 class="font-bold text-gray-900 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Antecipação de Recebíveis</h3>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Valor a Antecipar</p><p class="text-2xl font-bold text-gray-900">${formatBRL(calc.valor)}</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Taxa a.m.</p><p class="text-2xl font-bold bradesco-red">${calc.taxa.toFixed(2)}%</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Prazo Médio</p><p class="text-2xl font-bold text-gray-900">${calc.prazo} dias</p></div>
+                </div>
+                <div class="border-t border-gray-200 pt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Custo Desconto</p><p class="text-xl font-bold text-amber-700">${formatBRL(calc.valor - calc.liquido)}</p></div>
+                    <div class="bg-red-50 border border-red-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">IOF</p><p class="text-xl font-bold text-red-700">${formatBRL(calc.valor * 0.0038 * calc.prazo)}</p></div>
+                    <div class="bg-green-50 border border-green-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Líquido a Receber</p><p class="text-2xl font-bold text-green-700">${formatBRL(calc.liquido)}</p></div>
+                </div>
+                <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm">
+                    <p class="font-medium text-blue-800 mb-1">CET: ${(calc.taxa * 12 * 1.15).toFixed(2)}% a.a.</p>
+                    <p class="text-blue-700">Aceitamos: Duplicatas • Boletos registrados • Cheques pré-datados • Recebíveis de cartão. Liberação em até 2h.</p>
+                </div>
+            </div>
+        </div>`;
+            }
+        }
+
+        // ========== PREVIEW TOGGLE ==========
+        function togglePreview() {
+            const mode = document.getElementById('previewMode').value;
+            document.getElementById('previewPDF').classList.toggle('hidden', mode !== 'pdf');
+            document.getElementById('previewScreen').classList.toggle('hidden', mode !== 'screen');
+
+            if (mode === 'screen' && dadosEmpresa.razaoSocial) {
+                renderScreenSimulation(dadosEmpresa, simulacaoSelecionada);
+            }
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('btnParsear').addEventListener('click', () => {
+            const texto = document.getElementById('textoBruto').value.trim();
+            if (!texto) { showToast('Cole o texto primeiro', 'error'); return; }
+            try {
+                const dados = parsearTextoBruto(texto);
+                popularFormulario(dados);
+                document.getElementById('parseStatus').className = 'p-3 rounded-lg text-sm bg-green-50 text-green-800 block';
+                document.getElementById('parseStatus').innerHTML = `✅ Dados extraídos: <strong>${Object.keys(dados).filter(k => dados[k]).length}</strong> campos preenchidos automaticamente`;
+            } catch (e) {
+                console.error(e);
+                showToast('Erro ao parsear texto. Verifique o formato.', 'error');
+            }
+        });
+
+        document.getElementById('btnGerarPDF').addEventListener('click', () => {
+            if (document.getElementById('tab-manual').classList.contains('hidden') === false) {
+                dadosEmpresa = coletarDadosManual();
+            }
+            gerarPDF();
+        });
+
+        document.getElementById('btnGerarImg').addEventListener('click', () => {
+            if (document.getElementById('tab-manual').classList.contains('hidden') === false) {
+                dadosEmpresa = coletarDadosManual();
+            }
+            gerarImagem();
+        });
+
+        document.getElementById('btnLimparTudo').addEventListener('click', () => {
+            document.getElementById('textoBruto').value = '';
+            document.getElementById('formDados')?.reset?.();
+            document.querySelectorAll('#tab-manual input, #tab-manual select').forEach(el => el.value = '');
+            document.getElementById('parseStatus').classList.add('hidden');
+            dadosEmpresa = {};
+            simulacaoSelecionada = 'pendencia';
+            renderSimulacoesGrid();
+            atualizarBotoes();
+            document.getElementById('pdfPreviewContent').innerHTML = `<div class="text-center text-gray-400 py-20"><svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><p class="text-lg">Preencha os dados e selecione uma simulação</p><p class="text-sm mt-1">Clique em "Gerar PDF Profissional"</p></div>`;
+            document.getElementById('screenPreviewContent').innerHTML = `<div class="text-center text-gray-400 py-20"><svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg><p class="text-lg">Visualização estilo "Print da Tela"</p><p class="text-sm mt-1">Clique em "Gerar Imagem (Print Style)"</p></div>`;
+            showToast('Formulário limpo', 'info');
+        });
+
+        // Atualiza preview PDF ao mudar simulação
+        const observer = new MutationObserver(() => {
+            if (document.getElementById('previewMode').value === 'pdf' && dadosEmpresa.razaoSocial) {
+                const html = gerarConteudoPDF(dadosEmpresa, simulacaoSelecionada);
+                document.getElementById('pdfPreviewContent').innerHTML = html;
+            }
+        });
+        observer.observe(document.getElementById('simulacoesGrid'), { childList: true });
+
+        // Inicialização
+        renderSimulacoesGrid();
+
+        // Carregar exemplo ao clicar Ctrl+E
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'e') {
+                e.preventDefault();
+                document.getElementById('textoBruto').value = `########################################################
+[======================================================]
+         M F SILVESTRE COMERCIO DE PECAS LTDA
+[======================================================]
+
+➤ CNPJ           : 44.471.158/0001-15
+➤ USUARIO        : [N/D]
+➤ SITUACAO       : ATIVA
+➤ SEGMENTO       : MICROEMPRESA (ME)
+➤ CAPITAL        : R$ 30.000,00
+➤ TELEFONE       : 6293513215 CELULAR
+➤ EMAIL          : FRANCYELY2008@HOTMAIL.COM
+➤ CIDADE/UF      : GOIANIA/GO
+......................................................
+♚ SOCIO MASTER
+➤ NOME           : FRANCYELY CASTILHO FERNANDES
+➤ CPF            : 700.495.361-09
+➤ TELEFONE       : *********12 > 62992689312 CELULAR GOV
+➤ CARTOESPJ      : [ SIM ]
+➤ STATUS         : [CONFIRMADO]
+......................................................
+########################################################`;
+                showToast('Exemplo carregado. Clique em "Extrair Dados"', 'info');
+            }
+        });
+    </script>
+</body>
+</html>
