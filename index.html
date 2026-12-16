@@ -80,35 +80,40 @@
                     </div>
 
                     <!-- ABA 1: PARSER AUTOMÁTICO -->
-                    <div id="tab-parser" class="tab-content space-y-4">
+                    <div id="tab-parser" class="tab-content space-y-4" style="display: block;">
                         <div class="bg-red-50 border border-red-100 rounded-lg p-3">
                             <p class="text-xs text-red-800"><strong>Dica:</strong> Cole o texto exatamente como no exemplo (com ➤, ♚, ───). O parser extrai CNPJ, Razão Social, Sócios, Capital, etc.</p>
                         </div>
                         <label class="label-field">Dados da Empresa (formato Bradesco/Receita)</label>
-                        <textarea id="textoBruto" rows="12" class="input-field font-mono text-xs resize-none" placeholder="########################################################
+                        <div class="relative">
+                            <textarea id="textoBruto" rows="14" class="input-field font-mono text-xs resize-y w-full" placeholder="Cole aqui o texto do Bradesco Net Empresa...
+Exemplo:
+########################################################
 [======================================================]
-         M F SILVESTRE COMERCIO DE PECAS LTDA
+         MINHA EMPRESA LTDA
 [======================================================]
 
 ➤ CNPJ           : 44.471.158/0001-15
-➤ USUARIO        : [N/D]
 ➤ SITUACAO       : ATIVA
 ➤ SEGMENTO       : MICROEMPRESA (ME)
 ➤ CAPITAL        : R$ 30.000,00
-➤ TELEFONE       : 6293513215 CELULAR
-➤ EMAIL          : FRANCYELY2008@HOTMAIL.COM
+➤ TELEFONE       : 62999999999
+➤ EMAIL          : email@teste.com
 ➤ CIDADE/UF      : GOIANIA/GO
 ......................................................
 ♚ SOCIO MASTER
-➤ NOME           : FRANCYELY CASTILHO FERNANDES
-➤ CPF            : 700.495.361-09
-➤ TELEFONE       : *********12 &gt; 62992689312 CELULAR GOV
+➤ NOME           : JOAO SILVA
+➤ CPF            : 123.456.789-00
+➤ TELEFONE       : 62999999999
 ➤ CARTOESPJ      : [ SIM ]
 ➤ STATUS         : [CONFIRMADO]
 ......................................................
-########################################################"></textarea>
-                        <button id="btnParsear" class="btn-primary w-full">🔍 Extrair Dados</button>
+########################################################" spellcheck="false"></textarea>
+                            <div class="absolute bottom-2 right-2 text-xs text-gray-400 pointer-events-none">Clique e cole (Ctrl+V)</div>
+                        </div>
+                        <button id="btnParsear" class="btn-primary w-full text-lg py-3">🔍 Extrair Dados</button>
                         <div id="parseStatus" class="hidden p-3 rounded-lg text-sm"></div>
+                        <button id="btnCarregarExemplo" class="btn-secondary w-full text-sm" type="button">📋 Carregar Exemplo Real (Ctrl+E)</button>
                     </div>
 
                     <!-- ABA 2: FORMULÁRIO MANUAL -->
@@ -197,6 +202,13 @@
                         <div class="grid grid-cols-2 gap-2" id="simulacoesGrid">
                             <!-- Preenchido via JS -->
                         </div>
+                    </div>
+
+                    <!-- PARÂMETROS PERSONALIZÁVEIS DA SIMULAÇÃO -->
+                    <div class="border-t border-gray-200 pt-4" id="parametrosSimulacao" style="display: none;">
+                        <label class="label-field">Parâmetros da Simulação (opcional - deixa automático se vazio)</label>
+                        <div id="parametrosContainer" class="space-y-3"></div>
+                        <p class="text-xs text-gray-500 mt-2">💡 Preencha apenas o que quiser personalizar. Campos vazios usam cálculo automático baseado no capital da empresa.</p>
                     </div>
 
                     <!-- AÇÕES -->
@@ -469,25 +481,172 @@
                 btn.addEventListener('click', () => {
                     simulacaoSelecionada = btn.dataset.sim;
                     renderSimulacoesGrid();
+                    renderParametrosSimulacao();
                 });
             });
         }
 
+        // ========== PARÂMETROS PERSONALIZÁVEIS ==========
+        function renderParametrosSimulacao() {
+            const container = document.getElementById('parametrosContainer');
+            const section = document.getElementById('parametrosSimulacao');
+            
+            if (simulacaoSelecionada === 'pendencia') {
+                section.style.display = 'none';
+                return;
+            }
+            
+            section.style.display = 'block';
+            
+            const capital = dadosEmpresa.capital || 30000;
+            let html = '';
+            
+            switch (simulacaoSelecionada) {
+                case 'pronampe':
+                    const maxPronampe = Math.min(capital * 3, 150000);
+                    html = `
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="label-field">Valor do Empréstimo (máx: ${formatBRL(maxPronampe)})</label>
+                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(maxPronampe)}" oninput="formatCurrency(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Taxa a.a. % (padrão: 6.0%)</label>
+                                <input type="number" id="p_taxa" class="input-field" placeholder="6.0" step="0.1" min="0">
+                            </div>
+                            <div>
+                                <label class="label-field">Prazo total meses (padrão: 48)</label>
+                                <input type="number" id="p_prazo" class="input-field" placeholder="48" min="6" max="60">
+                            </div>
+                            <div>
+                                <label class="label-field">Carência meses (padrão: 11)</label>
+                                <input type="number" id="p_carencia" class="input-field" placeholder="11" min="0" max="24">
+                            </div>
+                        </div>`;
+                    break;
+                    
+                case 'capitalgiro':
+                    html = `
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="label-field">Valor do Empréstimo (sugerido: ${formatBRL(capital * 2)})</label>
+                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(capital * 2)}" oninput="formatCurrency(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Taxa a.m. % (padrão: 2.1%)</label>
+                                <input type="number" id="p_taxa" class="input-field" placeholder="2.1" step="0.01" min="0">
+                            </div>
+                            <div>
+                                <label class="label-field">Prazo meses (padrão: 24)</label>
+                                <input type="number" id="p_prazo" class="input-field" placeholder="24" min="6" max="60">
+                            </div>
+                            <div class="md:col-span-3">
+                                <label class="label-field">Sistema (padrão: Price)</label>
+                                <select id="p_sistema" class="input-field">
+                                    <option value="price">Tabela Price (parcelas fixas)</option>
+                                    <option value="sac">SAC (parcelas decrescentes)</option>
+                                </select>
+                            </div>
+                        </div>`;
+                    break;
+                    
+                case 'antecipacao':
+                    html = `
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="label-field">Valor a Antecipar (sugerido: ${formatBRL(capital * 3)})</label>
+                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(capital * 3)}" oninput="formatCurrency(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Taxa a.m. % (padrão: 1.5%)</label>
+                                <input type="number" id="p_taxa" class="input-field" placeholder="1.5" step="0.01" min="0">
+                            </div>
+                            <div>
+                                <label class="label-field">Prazo médio dias (padrão: 30)</label>
+                                <input type="number" id="p_prazo" class="input-field" placeholder="30" min="1" max="180">
+                            </div>
+                        </div>`;
+                    break;
+                    
+                case 'credito':
+                    html = `
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="label-field">Limite Conta Garantida (sugerido: ${formatBRL(capital * 0.5)})</label>
+                                <input type="text" id="p_cc" class="input-field" placeholder="${formatBRL(capital * 0.5)}" oninput="formatCurrency(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Limite Cheque Especial (sugerido: ${formatBRL(capital * 0.2)})</label>
+                                <input type="text" id="p_ce" class="input-field" placeholder="${formatBRL(capital * 0.2)}" oninput="formatCurrency(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Limite Cartão BNDES (sugerido: ${formatBRL(capital * 1.5)})</label>
+                                <input type="text" id="p_bndes" class="input-field" placeholder="${formatBRL(capital * 1.5)}" oninput="formatCurrency(this)">
+                            </div>
+                            <div>
+                                <label class="label-field">Taxa Conta Garantida a.m. % (padrão: 1.8%)</label>
+                                <input type="number" id="p_taxaCC" class="input-field" placeholder="1.8" step="0.01" min="0">
+                            </div>
+                            <div>
+                                <label class="label-field">Taxa Cheque Especial a.m. % (padrão: 8.5%)</label>
+                                <input type="number" id="p_taxaCE" class="input-field" placeholder="8.5" step="0.01" min="0">
+                            </div>
+                        </div>`;
+                    break;
+            }
+            
+            container.innerHTML = html;
+        }
+
         // ========== GERAÇÃO DE CONTEÚDO PDF ==========
+        function getParametrosCustomizados(tipo) {
+            const capital = dadosEmpresa.capital || 30000;
+            const params = {};
+            
+            switch (tipo) {
+                case 'pronampe':
+                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || Math.min(capital * 3, 150000);
+                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 6.0;
+                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 48;
+                    params.carencia = parseInt(document.getElementById('p_carencia')?.value) || 11;
+                    break;
+                case 'capitalgiro':
+                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || capital * 2;
+                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 2.1;
+                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 24;
+                    params.sistema = document.getElementById('p_sistema')?.value || 'price';
+                    break;
+                case 'antecipacao':
+                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || capital * 3;
+                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 1.5;
+                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 30;
+                    break;
+                case 'credito':
+                    params.cc = parseCurrency(document.getElementById('p_cc')?.value) || capital * 0.5;
+                    params.ce = parseCurrency(document.getElementById('p_ce')?.value) || capital * 0.2;
+                    params.bndes = parseCurrency(document.getElementById('p_bndes')?.value) || capital * 1.5;
+                    params.taxaCC = parseFloat(document.getElementById('p_taxaCC')?.value) || 1.8;
+                    params.taxaCE = parseFloat(document.getElementById('p_taxaCE')?.value) || 8.5;
+                    break;
+            }
+            return params;
+        }
+
         function gerarConteudoPDF(dados, tipo) {
             const now = new Date();
             const prazo30 = addDays(now, 30);
             const capital = dados.capital || 30000;
+            const custom = getParametrosCustomizados(tipo);
 
             // Cálculos específicos por tipo
             let calculos = {};
             switch (tipo) {
                 case 'pronampe':
                     calculos = {
-                        valorSolicitado: Math.min(capital * 3, 150000),
-                        taxaAno: 6.0, // Selic + 6%
-                        prazoMeses: 48,
-                        carenciaMeses: 11,
+                        valorSolicitado: custom.valor,
+                        taxaAno: custom.taxa,
+                        prazoMeses: custom.prazo,
+                        carenciaMeses: custom.carencia,
                         iof: 0,
                         cet: 0
                     };
@@ -496,29 +655,34 @@
                     break;
                 case 'credito':
                     calculos = {
-                        limiteCC: capital * 0.5,
-                        chequeEspecial: capital * 0.2,
-                        cartaoBNDES: capital * 1.5,
-                        taxaCC: 1.8, // a.m.
-                        taxaCE: 8.5, // a.m.
+                        limiteCC: custom.cc,
+                        chequeEspecial: custom.ce,
+                        cartaoBNDES: custom.bndes,
+                        taxaCC: custom.taxaCC,
+                        taxaCE: custom.taxaCE,
                     };
                     break;
                 case 'capitalgiro':
                     calculos = {
-                        valor: capital * 2,
-                        taxaMes: 2.1,
-                        prazo: 24,
-                        iof: 0.0038 * 24,
-                        cet: 2.1 * 12 * 1.3
+                        valor: custom.valor,
+                        taxaMes: custom.taxa,
+                        prazo: custom.prazo,
+                        iof: 0.0038 * custom.prazo,
+                        cet: custom.taxa * 12 * 1.3
                     };
-                    calculos.parcela = calculos.valor * (calculos.taxaMes/100) / (1 - Math.pow(1 + calculos.taxaMes/100, -calculos.prazo));
+                    if (custom.sistema === 'price') {
+                        calculos.parcela = calculos.valor * (calculos.taxaMes/100) / (1 - Math.pow(1 + calculos.taxaMes/100, -calculos.prazo));
+                    } else {
+                        // SAC - primeira parcela
+                        calculos.parcela = (calculos.valor / calculos.prazo) + (calculos.valor * calculos.taxaMes / 100);
+                    }
                     calculos.total = calculos.parcela * calculos.prazo;
                     break;
                 case 'antecipacao':
                     calculos = {
-                        valorDisponivel: capital * 3,
-                        taxaMes: 1.5,
-                        prazoDias: 30,
+                        valorDisponivel: custom.valor,
+                        taxaMes: custom.taxa,
+                        prazoDias: custom.prazo,
                         iofDia: 0.0038
                     };
                     calculos.custoTotal = calculos.valorDisponivel * (calculos.taxaMes/100) * (calculos.prazoDias/30);
@@ -913,21 +1077,39 @@
         async function renderScreenSimulation(dados, tipo) {
             const now = new Date();
             const capital = dados.capital || 30000;
+            const custom = getParametrosCustomizados(tipo);
 
-            // Cálculos
+            // Cálculos usando parâmetros customizados
             let calc = {};
             switch (tipo) {
                 case 'pronampe':
-                    calc = { valor: Math.min(capital * 3, 150000), taxa: 6.0, prazo: 48, carencia: 11, parcela: Math.min(capital * 3, 150000) / 37 };
+                    calc = { 
+                        valor: custom.valor, 
+                        taxa: custom.taxa, 
+                        prazo: custom.prazo, 
+                        carencia: custom.carencia, 
+                        parcela: custom.valor / (custom.prazo - custom.carencia) 
+                    };
                     break;
                 case 'credito':
-                    calc = { cc: capital * 0.5, ce: capital * 0.2, bndes: capital * 1.5 };
+                    calc = { cc: custom.cc, ce: custom.ce, bndes: custom.bndes };
                     break;
                 case 'capitalgiro':
-                    calc = { valor: capital * 2, taxa: 2.1, prazo: 24, parcela: (capital * 2 * 0.021) / (1 - Math.pow(1.021, -24)) };
+                    const t = custom.taxa / 100;
+                    calc = { 
+                        valor: custom.valor, 
+                        taxa: custom.taxa, 
+                        prazo: custom.prazo, 
+                        parcela: custom.valor * t / (1 - Math.pow(1 + t, -custom.prazo)) 
+                    };
                     break;
                 case 'antecipacao':
-                    calc = { valor: capital * 3, taxa: 1.5, prazo: 30, liquido: capital * 3 * 0.985 };
+                    calc = { 
+                        valor: custom.valor, 
+                        taxa: custom.taxa, 
+                        prazo: custom.prazo, 
+                        liquido: custom.valor - (custom.valor * (custom.taxa/100) * (custom.prazo/30)) 
+                    };
                     break;
                 default:
                     calc = { prazo: formatDate(addDays(now, 30)) };
@@ -1180,6 +1362,33 @@
             }
         });
 
+        document.getElementById('btnCarregarExemplo').addEventListener('click', () => {
+            const exemplo = `########################################################
+[======================================================]
+         M F SILVESTRE COMERCIO DE PECAS LTDA
+[======================================================]
+
+➤ CNPJ           : 44.471.158/0001-15
+➤ USUARIO        : [N/D]
+➤ SITUACAO       : ATIVA
+➤ SEGMENTO       : MICROEMPRESA (ME)
+➤ CAPITAL        : R$ 30.000,00
+➤ TELEFONE       : 6293513215 CELULAR
+➤ EMAIL          : FRANCYELY2008@HOTMAIL.COM
+➤ CIDADE/UF      : GOIANIA/GO
+......................................................
+♚ SOCIO MASTER
+➤ NOME           : FRANCYELY CASTILHO FERNANDES
+➤ CPF            : 700.495.361-09
+➤ TELEFONE       : *********12 &gt; 62992689312 CELULAR GOV
+➤ CARTOESPJ      : [ SIM ]
+➤ STATUS         : [CONFIRMADO]
+......................................................
+########################################################`;
+            document.getElementById('textoBruto').value = exemplo;
+            showToast('Exemplo carregado. Clique em "Extrair Dados"', 'info');
+        });
+
         document.getElementById('btnGerarPDF').addEventListener('click', () => {
             if (document.getElementById('tab-manual').classList.contains('hidden') === false) {
                 dadosEmpresa = coletarDadosManual();
@@ -1199,6 +1408,8 @@
             document.getElementById('formDados')?.reset?.();
             document.querySelectorAll('#tab-manual input, #tab-manual select').forEach(el => el.value = '');
             document.getElementById('parseStatus').classList.add('hidden');
+            document.getElementById('parametrosSimulacao').style.display = 'none';
+            document.getElementById('parametrosContainer').innerHTML = '';
             dadosEmpresa = {};
             simulacaoSelecionada = 'pendencia';
             renderSimulacoesGrid();
