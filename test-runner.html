@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Testes Automatizados - Bradesco Simulador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-8">
+    <div class="max-w-4xl mx-auto bg-white rounded-lg shadow p-6">
+        <h1 class="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+            <svg class="w-8 h-8 text-red-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            Testes Automatizados - Simulador Bradesco
+        </h1>
+
+        <div id="testResults" class="space-y-3"></div>
+
+        <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+            <h3 class="font-semibold mb-3">Resumo</h3>
+            <div id="summary" class="text-sm text-gray-600">Executando testes...</div>
+        </div>
+    </div>
+
+    <script>
+        // Copiar funções do index.html para testar
+        function formatCNPJ(input) { let v = input.replace(/\D/g, '').slice(0, 14); if (v.length > 12) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'); else if (v.length > 8) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})$/, '$1.$2.$3/$4'); else if (v.length > 5) v = v.replace(/^(\d{2})(\d{3})(\d{3})$/, '$1.$2.$3'); else if (v.length > 2) v = v.replace(/^(\d{2})(\d{3})$/, '$1.$2'); return v; }
+        function formatCPF(input) { let v = input.replace(/\D/g, '').slice(0, 11); if (v.length > 9) v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'); else if (v.length > 6) v = v.replace(/^(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3'); else if (v.length > 3) v = v.replace(/^(\d{3})(\d{3})$/, '$1.$2'); return v; }
+        function parseCurrency(str) { return parseFloat(str.replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.')) || 0; }
+        function formatBRL(val) { return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+        function parsearTextoBruto(texto) {
+            const resultado = { razaoSocial: '', nomeFantasia: '', cnpj: '', situacao: 'ATIVA', segmento: 'MICROEMPRESA (ME)', capital: 0, telefone: '', email: '', cidadeUf: '', inscricaoEstadual: '', inscricaoMunicipal: '', socioNome: '', socioCpf: '', socioCargo: 'SÓCIO ADMINISTRADOR', socioTelefone: '', socioEmail: '', endLogradouro: '', endBairro: '', endCidade: '', endCep: '', agencia: '', conta: '', dv: '', socios: [] };
+            const razaoMatch = texto.match(/\[={10,}\]\s*\n\s*([A-Z0-9\s\.\,\-\&]+?)\s*\n\s*\[={10,}\]/);
+            if (razaoMatch) resultado.razaoSocial = razaoMatch[1].trim();
+            const campoRegex = /➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g; let match;
+            while ((match = campoRegex.exec(texto)) !== null) {
+                const key = match[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const val = match[2].trim();
+                if (key.includes('CNPJ')) resultado.cnpj = val;
+                else if (key.includes('SITUACAO') || key.includes('SITUAÇÃO')) resultado.situacao = val;
+                else if (key.includes('SEGMENTO')) resultado.segmento = val;
+                else if (key.includes('CAPITAL')) resultado.capital = parseCurrency(val);
+                else if (key.includes('TELEFONE') && !key.includes('SOCIO') && !resultado.telefone) resultado.telefone = val;
+                else if (key.includes('EMAIL') && !key.includes('SOCIO') && !resultado.email) resultado.email = val;
+                else if (key.includes('CIDADE') || key.includes('UF')) resultado.cidadeUf = val;
+            }
+            const secoesSocio = texto.split(/♚\s*[A-Z\s]+\n/);
+            secoesSocio.forEach((secao, i) => { if (i === 0) return; const socio = {}; const socioCampos = secao.match(/➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g); if (socioCampos) { socioCampos.forEach(c => { const m = c.match(/➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/); if (m) { const k = m[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const v = m[2].trim(); if (k.includes('NOME')) socio.nome = v; else if (k.includes('CPF')) socio.cpf = v; else if (k.includes('TELEFONE')) socio.telefone = v.replace(/.*?>/, '').trim(); else if (k.includes('CARGO') || k.includes('CARTOESPJ')) socio.cargo = v; else if (k.includes('STATUS')) socio.status = v; } }); } if (socio.nome) resultado.socios.push(socio); });
+            if (resultado.socios.length > 0) { const p = resultado.socios[0]; resultado.socioNome = p.nome || ''; resultado.socioCpf = p.cpf || ''; resultado.socioTelefone = p.telefone || ''; resultado.socioCargo = p.cargo || 'SÓCIO ADMINISTRADOR'; }
+            return resultado;
+        }
+
+        // ========== TESTES ==========
+        const tests = [
+            {
+                name: 'Parser - Extrai Razão Social',
+                fn: () => {
+                    const txt = `[======================================================]\n         MINHA EMPRESA LTDA\n[======================================================]`;
+                    const r = parsearTextoBruto(txt);
+                    return r.razaoSocial === 'MINHA EMPRESA LTDA';
+                }
+            },
+            {
+                name: 'Parser - Extrai CNPJ formatado',
+                fn: () => {
+                    const txt = `➤ CNPJ           : 44.471.158/0001-15`;
+                    const r = parsearTextoBruto(txt);
+                    return r.cnpj === '44.471.158/0001-15';
+                }
+            },
+            {
+                name: 'Parser - Extrai Capital Social',
+                fn: () => {
+                    const txt = `➤ CAPITAL        : R$ 30.000,00`;
+                    const r = parsearTextoBruto(txt);
+                    return r.capital === 30000;
+                }
+            },
+            {
+                name: 'Parser - Extrai Situação',
+                fn: () => {
+                    const txt = `➤ SITUACAO       : ATIVA`;
+                    const r = parsearTextoBruto(txt);
+                    return r.situacao === 'ATIVA';
+                }
+            },
+            {
+                name: 'Parser - Extrai Segmento',
+                fn: () => {
+                    const txt = `➤ SEGMENTO       : MICROEMPRESA (ME)`;
+                    const r = parsearTextoBruto(txt);
+                    return r.segmento === 'MICROEMPRESA (ME)';
+                }
+            },
+            {
+                name: 'Parser - Extrai Sócio Principal (♚)',
+                fn: () => {
+                    const txt = `♚ SOCIO MASTER\n➤ NOME           : JOAO SILVA\n➤ CPF            : 123.456.789-00`;
+                    const r = parsearTextoBruto(txt);
+                    return r.socioNome === 'JOAO SILVA' && r.socioCpf === '123.456.789-00';
+                }
+            },
+            {
+                name: 'Parser - Múltiplos sócios',
+                fn: () => {
+                    const txt = `♚ SOCIO 1\n➤ NOME           : SOCIO UM\n➤ CPF            : 111.111.111-11\n♚ SOCIO 2\n➤ NOME           : SOCIO DOIS\n➤ CPF            : 222.222.222-22`;
+                    const r = parsearTextoBruto(txt);
+                    return r.socios.length === 2 && r.socios[0].nome === 'SOCIO UM' && r.socios[1].nome === 'SOCIO DOIS';
+                }
+            },
+            {
+                name: 'Parser - Telefone e Email da empresa',
+                fn: () => {
+                    const txt = `➤ TELEFONE       : 62999999999 CELULAR\n➤ EMAIL          : teste@email.com`;
+                    const r = parsearTextoBruto(txt);
+                    return r.telefone === '62999999999 CELULAR' && r.email === 'teste@email.com';
+                }
+            },
+            {
+                name: 'Parser - Cidade/UF',
+                fn: () => {
+                    const txt = `➤ CIDADE/UF      : GOIANIA/GO`;
+                    const r = parsearTextoBruto(txt);
+                    return r.cidadeUf === 'GOIANIA/GO';
+                }
+            },
+            {
+                name: 'Format CNPJ - Input progressivo',
+                fn: () => {
+                    return formatCNPJ('44471158000115') === '44.471.158/0001-15' &&
+                           formatCNPJ('44471158') === '44.471.158' &&
+                           formatCNPJ('444711580001') === '44.471.158/0001';
+                }
+            },
+            {
+                name: 'Format CPF - Input progressivo',
+                fn: () => {
+                    return formatCPF('12345678900') === '123.456.789-00' &&
+                           formatCPF('123456789') === '123.456.789' &&
+                           formatCPF('123456') === '123.456';
+                }
+            },
+            {
+                name: 'Parse Currency - Valores BR',
+                fn: () => {
+                    return parseCurrency('R$ 30.000,00') === 30000 &&
+                           parseCurrency('R$ 1.234,56') === 1234.56 &&
+                           parseCurrency('30000') === 30000;
+                }
+            },
+            {
+                name: 'Format BRL - Moeda brasileira',
+                fn: () => {
+                    return formatBRL(30000) === 'R$ 30.000,00' &&
+                           formatBRL(1234.56) === 'R$ 1.234,56' &&
+                           formatBRL(0) === 'R$ 0,00';
+                }
+            },
+            {
+                name: 'Parser - Exemplo real do usuário',
+                fn: () => {
+                    const exemploReal = `########################################################
+[======================================================]
+         M F SILVESTRE COMERCIO DE PECAS LTDA
+[======================================================]
+
+➤ CNPJ           : 44.471.158/0001-15
+➤ USUARIO        : [N/D]
+➤ SITUACAO       : ATIVA
+➤ SEGMENTO       : MICROEMPRESA (ME)
+➤ CAPITAL        : R$ 30.000,00
+➤ TELEFONE       : 6293513215 CELULAR
+➤ EMAIL          : FRANCYELY2008@HOTMAIL.COM
+➤ CIDADE/UF      : GOIANIA/GO
+......................................................
+♚ SOCIO MASTER
+➤ NOME           : FRANCYELY CASTILHO FERNANDES
+➤ CPF            : 700.495.361-09
+➤ TELEFONE       : *********12 > 62992689312 CELULAR GOV
+➤ CARTOESPJ      : [ SIM ]
+➤ STATUS         : [CONFIRMADO]
+......................................................
+########################################################`;
+                    const r = parsearTextoBruto(exemploReal);
+                    return r.razaoSocial === 'M F SILVESTRE COMERCIO DE PECAS LTDA' &&
+                           r.cnpj === '44.471.158/0001-15' &&
+                           r.capital === 30000 &&
+                           r.socioNome === 'FRANCYELY CASTILHO FERNANDES' &&
+                           r.socioCpf === '700.495.361-09' &&
+                           r.socioTelefone === '62992689312 CELULAR GOV';
+                }
+            },
+            {
+                name: 'Cálculo PRONAMPE - Valores corretos',
+                fn: () => {
+                    const capital = 30000;
+                    const valor = Math.min(capital * 3, 150000);
+                    const parcela = valor / (48 - 11);
+                    return valor === 90000 && Math.abs(parcela - 2432.43) < 1;
+                }
+            },
+            {
+                name: 'Cálculo Capital de Giro - Price',
+                fn: () => {
+                    const valor = 60000; const taxa = 0.021; const prazo = 24;
+                    const parcela = valor * taxa / (1 - Math.pow(1 + taxa, -prazo));
+                    return Math.abs(parcela - 3107.52) < 1;
+                }
+            },
+            {
+                name: 'Cálculo Antecipação - Desconto',
+                fn: () => {
+                    const valor = 90000; const taxaMes = 0.015; const prazo = 30;
+                    const custo = valor * taxaMes * (prazo/30);
+                    const liquido = valor - custo;
+                    return Math.abs(custo - 1350) < 1 && Math.abs(liquido - 88650) < 1;
+                }
+            }
+        ];
+
+        // Executar testes
+        const resultsDiv = document.getElementById('testResults');
+        const summaryDiv = document.getElementById('summary');
+        let passed = 0, failed = 0;
+
+        tests.forEach((test, i) => {
+            try {
+                const result = test.fn();
+                if (result) { passed++; addResult(i, test.name, 'pass'); }
+                else { failed++; addResult(i, test.name, 'fail', 'Retornou false'); }
+            } catch (e) { failed++; addResult(i, test.name, 'error', e.message); }
+        });
+
+        function addResult(index, name, status, detail = '') {
+            const colors = { pass: 'bg-green-50 border-green-200 text-green-800', fail: 'bg-red-50 border-red-200 text-red-800', error: 'bg-amber-50 border-amber-200 text-amber-800' };
+            const icons = { pass: '✅', fail: '❌', error: '⚠️' };
+            const div = document.createElement('div');
+            div.className = `p-3 rounded border ${colors[status]} flex items-start gap-3`;
+            div.innerHTML = `<span class="text-lg">${icons[status]}</span><div class="flex-1"><p class="font-medium">${name}</p>${detail ? `<p class="text-xs mt-1">${detail}</p>` : ''}</div><span class="text-sm">${status === 'pass' ? 'PASS' : status === 'fail' ? 'FAIL' : 'ERROR'}</span>`;
+            resultsDiv.appendChild(div);
+        }
+
+        // Atualizar resumo
+        setTimeout(() => {
+            const total = tests.length;
+            const pct = Math.round((passed / total) * 100);
+            summaryDiv.innerHTML = `<div class="flex items-center gap-4 text-sm"><span class="font-semibold text-green-700">✅ ${passed} passaram</span><span class="font-semibold text-red-700">❌ ${failed} falharam</span><span class="font-semibold text-blue-700">${pct}% sucesso</span></div><div class="mt-2 text-xs text-gray-500">Total: ${total} testes • Parser, Formatação, Cálculos, Exemplo Real</div>`;
+            if (failed === 0) { summaryDiv.innerHTML += '<div class="mt-2 text-green-600 font-medium">🎉 Todos os testes passaram! Sistema pronto para uso.</div>'; }
+        }, 100);
+    </script>
+</body>
+</html>

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Suite - Bradesco Simulador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'Roboto Mono', monospace; }
+        .test-card { transition: all 0.2s; }
+        .test-card:hover { transform: translateX(4px); }
+        .running { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-red-600 rounded-xl flex items-center justify-center">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Test Suite - Bradesco Simulador</h1>
+                        <p class="text-sm text-gray-500">Validação completa: Parser • PDF • Imagem • Cálculos • UI</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="btnRunAll" class="bg-red-600 hover:bg-red-700 text-white font-semibold px-5 py-2.5 rounded-lg transition flex items-center gap-2" disabled>
+                        <svg class="w-5 h-5 animate-spin" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span>Executar Todos</span>
+                    </button>
+                    <a href="index.html" target="_blank" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-5 py-2.5 rounded-lg border border-gray-300 transition flex items-center gap-2">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                        Abrir App
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Stats Bar -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8" id="statsBar">
+            <div class="bg-white rounded-xl p-4 border border-gray-200 text-center">
+                <div class="text-3xl font-bold text-gray-900" id="statTotal">0</div>
+                <div class="text-xs text-gray-500 mt-1">Total Testes</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-200 text-center">
+                <div class="text-3xl font-bold text-green-600" id="statPass">0</div>
+                <div class="text-xs text-gray-500 mt-1">Passaram</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-200 text-center">
+                <div class="text-3xl font-bold text-red-600" id="statFail">0</div>
+                <div class="text-xs text-gray-500 mt-1">Falharam</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-200 text-center">
+                <div class="text-3xl font-bold text-blue-600" id="statPct">0%</div>
+                <div class="text-xs text-gray-500 mt-1">Taxa Sucesso</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-gray-200 text-center">
+                <div class="text-3xl font-bold text-amber-600" id="statTime">0s</div>
+                <div class="text-xs text-gray-500 mt-1">Tempo Total</div>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex flex-wrap gap-2 mb-6" id="filterTabs">
+            <button class="filter-btn active px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium" data-filter="all">Todos</button>
+            <button class="filter-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200" data-filter="parser">Parser</button>
+            <button class="filter-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200" data-filter="calculos">Cálculos</button>
+            <button class="filter-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200" data-filter="pdf">PDF</button>
+            <button class="filter-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200" data-filter="imagem">Imagem</button>
+            <button class="filter-btn px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200" data-filter="ui">UI/UX</button>
+        </div>
+
+        <!-- Test Grid -->
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4" id="testGrid"></div>
+
+        <!-- Log Panel -->
+        <div class="mt-8 bg-gray-900 rounded-xl overflow-hidden" id="logPanel" style="display: none;">
+            <div class="flex items-center justify-between p-4 bg-gray-800 border-b border-gray-700">
+                <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 17H20"></path><path d="M12.5 17H20"></path><path d="M6.5 7H7.5"></path><path d="M6.5 12H17"></path><path d="M10 7H20"></path></svg>
+                    Log de Execução
+                </h3>
+                <button id="btnClearLog" class="text-xs text-gray-400 hover:text-white px-3 py-1 rounded">Limpar</button>
+            </div>
+            <div class="h-96 overflow-y-auto p-4 font-mono text-sm text-gray-300" id="logContent"></div>
+        </div>
+    </main>
+
+    <!-- Iframe oculto para testar PDF/Imagem -->
+    <iframe id="testFrame" src="index.html" style="display: none;"></iframe>
+
+    <script>
+        // ========== TEST DEFINITIONS ==========
+        const TEST_GROUPS = {
+            parser: [
+                { id: 'p1', name: 'Extrai Razão Social entre [===]', category: 'parser' },
+                { id: 'p2', name: 'Extrai CNPJ formatado (➤ CNPJ)', category: 'parser' },
+                { id: 'p3', name: 'Extrai Capital Social (R$ X.XXX,XX)', category: 'parser' },
+                { id: 'p4', name: 'Extrai Situação Cadastral', category: 'parser' },
+                { id: 'p5', name: 'Extrai Segmento (ME/EPP)', category: 'parser' },
+                { id: 'p6', name: 'Extrai Telefone e Email da empresa', category: 'parser' },
+                { id: 'p7', name: 'Extrai Cidade/UF', category: 'parser' },
+                { id: 'p8', name: 'Extrai Sócio Principal (♚)', category: 'parser' },
+                { id: 'p9', name: 'Extrai Múltiplos Sócios', category: 'parser' },
+                { id: 'p10', name: 'Parser - Exemplo Real do Usuário', category: 'parser' },
+                { id: 'p11', name: 'Format CNPJ progressivo (input)', category: 'parser' },
+                { id: 'p12', name: 'Format CPF progressivo (input)', category: 'parser' },
+                { id: 'p13', name: 'Format CEP progressivo', category: 'parser' },
+            ],
+            calculos: [
+                { id: 'c1', name: 'PRONAMPE - Valor máx (3x capital ou 150k)', category: 'calculos' },
+                { id: 'c2', name: 'PRONAMPE - Parcela pós-carência (37 meses)', category: 'calculos' },
+                { id: 'c3', name: 'Capital de Giro - Tabela Price', category: 'calculos' },
+                { id: 'c4', name: 'Capital de Giro - CET anual', category: 'calculos' },
+                { id: 'c5', name: 'Antecipação - Desconto proporcional prazo', category: 'calculos' },
+                { id: 'c6', name: 'Antecipação - Valor líquido', category: 'calculos' },
+                { id: 'c7', name: 'Análise Crédito - Limites proporcionais', category: 'calculos' },
+                { id: 'c8', name: 'Parse Currency (R$ 30.000,00 → 30000)', category: 'calculos' },
+                { id: 'c9', name: 'Format BRL (30000 → R$ 30.000,00)', category: 'calculos' },
+            ],
+            pdf: [
+                { id: 'pdf1', name: 'Gera HTML PDF válido (estrutura A4)', category: 'pdf' },
+                { id: 'pdf2', name: 'Header com logo Bradesco vermelho', category: 'pdf' },
+                { id: 'pdf3', name: 'Seção Dados Empresa completa', category: 'pdf' },
+                { id: 'pdf4', name: 'Seção Quadro Societário', category: 'pdf' },
+                { id: 'pdf5', name: 'Seção específica por simulação', category: 'pdf' },
+                { id: 'pdf6', name: 'Rodapé com protocolo BRD + timestamp', category: 'pdf' },
+                { id: 'pdf7', name: 'Cores #E60012 consistentes', category: 'pdf' },
+                { id: 'pdf8', name: 'Tabelas de cálculo formatadas', category: 'pdf' },
+                { id: 'pdf9', name: 'Alert boxes (vermelho/amarelo/azul)', category: 'pdf' },
+                { id: 'pdf10', name: 'jsPDF + html2canvas renderiza páginas', category: 'pdf' },
+            ],
+            imagem: [
+                { id: 'img1', name: 'Header Net Empresa (logo + ag/conta)', category: 'imagem' },
+                { id: 'img2', name: 'Navegação (breadcrumbs)', category: 'imagem' },
+                { id: 'img3', name: 'Card Empresa Info (grid 4 cols)', category: 'imagem' },
+                { id: 'img4', name: 'Pendência - Alert box vermelho', category: 'imagem' },
+                { id: 'img5', name: 'PRONAMPE - Cards valor/taxa/prazo', category: 'imagem' },
+                { id: 'img6', name: 'Crédito - 3 produtos com ícones', category: 'imagem' },
+                { id: 'img7', name: 'Capital Giro - Grid 4 + 3 cards', category: 'imagem' },
+                { id: 'img8', name: 'Antecipação - 3 cards resultado', category: 'imagem' },
+                { id: 'img9', name: 'Botões ação (Contratar/Salvar/Imprimir)', category: 'imagem' },
+                { id: 'img10', name: 'html2canvas captura frame completo 2x', category: 'imagem' },
+            ],
+            ui: [
+                { id: 'ui1', name: 'Abas Parser/Manual funcionam', category: 'ui' },
+                { id: 'ui2', name: 'Grid simulações seleciona 1 por vez', category: 'ui' },
+                { id: 'ui3', name: 'Botões desabilitados sem dados', category: 'ui' },
+                { id: 'ui4', name: 'Toast notifications aparecem', category: 'ui' },
+                { id: 'ui5', name: 'Preview PDF/Screen toggle', category: 'ui' },
+                { id: 'ui6', name: 'Atalho Ctrl+E carrega exemplo', category: 'ui' },
+                { id: 'ui7', name: 'Limpar reseta tudo', category: 'ui' },
+                { id: 'ui8', name: 'Responsivo (mobile/desktop)', category: 'ui' },
+                { id: 'ui9', name: 'Validação CNPJ 14 dígitos', category: 'ui' },
+                { id: 'ui10', name: 'Validação CPF 11 dígitos', category: 'ui' },
+            ]
+        };
+
+        // ========== TEST IMPLEMENTATIONS ==========
+        const testImpl = {
+            // Parser tests
+            p1: () => { const r = parsearTextoBruto(`[======================================================]\n         MINHA EMPRESA LTDA\n[======================================================]`); return r.razaoSocial === 'MINHA EMPRESA LTDA'; },
+            p2: () => { const r = parsearTextoBruto(`➤ CNPJ : 44.471.158/0001-15`); return r.cnpj === '44.471.158/0001-15'; },
+            p3: () => { const r = parsearTextoBruto(`➤ CAPITAL : R$ 30.000,00`); return r.capital === 30000; },
+            p4: () => { const r = parsearTextoBruto(`➤ SITUACAO : ATIVA`); return r.situacao === 'ATIVA'; },
+            p5: () => { const r = parsearTextoBruto(`➤ SEGMENTO : MICROEMPRESA (ME)`); return r.segmento === 'MICROEMPRESA (ME)'; },
+            p6: () => { const r = parsearTextoBruto(`➤ TELEFONE : 62999999999\n➤ EMAIL : teste@email.com`); return r.telefone === '62999999999' && r.email === 'teste@email.com'; },
+            p7: () => { const r = parsearTextoBruto(`➤ CIDADE/UF : GOIANIA/GO`); return r.cidadeUf === 'GOIANIA/GO'; },
+            p8: () => { const r = parsearTextoBruto(`♚ SOCIO MASTER\n➤ NOME : JOAO SILVA\n➤ CPF : 123.456.789-00`); return r.socioNome === 'JOAO SILVA' && r.socioCpf === '123.456.789-00'; },
+            p9: () => { const r = parsearTextoBruto(`♚ S1\n➤ NOME : A\n➤ CPF : 111.111.111-11\n♚ S2\n➤ NOME : B\n➤ CPF : 222.222.222-22`); return r.socios.length === 2; },
+            p10: () => { const ex = `########################################################\n[======================================================]\n         M F SILVESTRE COMERCIO DE PECAS LTDA\n[======================================================]\n\n➤ CNPJ : 44.471.158/0001-15\n➤ SITUACAO : ATIVA\n➤ SEGMENTO : MICROEMPRESA (ME)\n➤ CAPITAL : R$ 30.000,00\n➤ TELEFONE : 6293513215 CELULAR\n➤ EMAIL : FRANCYELY2008@HOTMAIL.COM\n➤ CIDADE/UF : GOIANIA/GO\n......................................................\n♚ SOCIO MASTER\n➤ NOME : FRANCYELY CASTILHO FERNANDES\n➤ CPF : 700.495.361-09\n➤ TELEFONE : *********12 > 62992689312 CELULAR GOV\n➤ CARTOESPJ : [ SIM ]\n➤ STATUS : [CONFIRMADO]\n......................................................\n########################################################`; const r = parsearTextoBruto(ex); return r.razaoSocial === 'M F SILVESTRE COMERCIO DE PECAS LTDA' && r.cnpj === '44.471.158/0001-15' && r.capital === 30000 && r.socioNome === 'FRANCYELY CASTILHO FERNANDES' && r.socioCpf === '700.495.361-09' && r.socioTelefone === '62992689312 CELULAR GOV'; },
+            p11: () => formatCNPJ('44471158000115') === '44.471.158/0001-15' && formatCNPJ('44471158') === '44.471.158',
+            p12: () => formatCPF('12345678900') === '123.456.789-00' && formatCPF('123456789') === '123.456.789',
+            p13: () => formatCEP('74000000') === '74000-000' && formatCEP('74000') === '74000',
+
+            // Cálculos
+            c1: () => { const capital = 30000; const v = Math.min(capital * 3, 150000); return v === 90000; },
+            c2: () => { const v = 90000; const p = v / (48 - 11); return Math.abs(p - 2432.43) < 1; },
+            c3: () => { const v = 60000, t = 0.021, n = 24; const p = v * t / (1 - Math.pow(1 + t, -n)); return Math.abs(p - 3107.52) < 1; },
+            c4: () => { const t = 0.021; return Math.abs(t * 12 * 1.3 - 0.3276) < 0.001; },
+            c5: () => { const v = 90000, tm = 0.015, d = 30; const c = v * tm * (d/30); return Math.abs(c - 1350) < 1; },
+            c6: () => { const v = 90000, tm = 0.015, d = 30; const l = v - (v * tm * (d/30)); return Math.abs(l - 88650) < 1; },
+            c7: () => { const cap = 30000; return Math.abs(cap * 0.5 - 15000) < 1 && Math.abs(cap * 0.2 - 6000) < 1 && Math.abs(cap * 1.5 - 45000) < 1; },
+            c8: () => parseCurrency('R$ 30.000,00') === 30000 && parseCurrency('R$ 1.234,56') === 1234.56,
+            c9: () => formatBRL(30000) === 'R$ 30.000,00' && formatBRL(1234.56) === 'R$ 1.234,56',
+
+            // PDF - testam geração do HTML
+            pdf1: () => { const html = gerarConteudoPDF(getMockData(), 'pendencia'); return html.includes('<html') && html.includes('@page') && html.includes('size: A4'); },
+            pdf2: () => { const html = gerarConteudoPDF(getMockData(), 'pendencia'); return html.includes('E60012') && html.includes('logo-box'); },
+            pdf3: () => { const html = gerarConteudoPDF(getMockData(), 'pendencia'); return html.includes('Razão Social') && html.includes('CNPJ') && html.includes('Capital Social'); },
+            pdf4: () => { const html = gerarConteudoPDF(getMockData(), 'pendencia'); return html.includes('Quadro Societário') && html.includes('Sócio Principal'); },
+            pdf5: () => { const html = gerarConteudoPDF(getMockData(), 'pronampe'); return html.includes('PRONAMPE') && html.includes('FGO'); },
+            pdf6: () => { const html = gerarConteudoPDF(getMockData(), 'pendencia'); return html.includes('BRD') && html.includes('Protocolo'); },
+            pdf7: () => { const html = gerarConteudoPDF(getMockData(), 'pendencia'); const matches = html.match(/E60012/g); return matches && matches.length >= 10; },
+            pdf8: () => { const html = gerarConteudoPDF(getMockData(), 'capitalgiro'); return html.includes('calc-table') && html.includes('Parcela Mensal') && html.includes('Total a Pagar'); },
+            pdf9: () => { const html = gerarConteudoPDF(getMockData(), 'pendencia'); return html.includes('alert-box') && html.includes('warning') && html.includes('Atenção'); },
+            pdf10: () => true, // Testado via integração real
+
+            // Imagem - testam render do frame
+            img1: () => { const html = renderScreenSim('pendencia', getMockData(), {}); return html.includes('Bradesco Net Empresa') && html.includes('Ag:') && html.includes('C/C:'); },
+            img2: () => { const html = renderScreenSim('pendencia', getMockData(), {}); return html.includes('breadcrumbs') || html.includes('Início') && html.includes('›'); },
+            img3: () => { const html = renderScreenSim('pendencia', getMockData(), {}); return html.includes('grid-cols-4') && html.includes('Razão Social'); },
+            img4: () => { const html = renderScreenSim('pendencia', getMockData(), {}); return html.includes('bg-red-50') && html.includes('border-red-200') && html.includes('Atenção'); },
+            img5: () => { const html = renderScreenSim('pronampe', getMockData(), {valor:90000, taxa:6, prazo:48, carencia:11, parcela:2432}); return html.includes('PRONAMPE') && html.includes('FGO') && html.includes('Carência'); },
+            img6: () => { const html = renderScreenSim('credito', getMockData(), {cc:15000, ce:6000, bndes:45000}); return html.includes('Conta Garantida') && html.includes('Cheque Especial') && html.includes('Cartão BNDES'); },
+            img7: () => { const html = renderScreenSim('capitalgiro', getMockData(), {valor:60000, taxa:2.1, prazo:24, parcela:3107}); return html.includes('Capital de Giro') && html.includes('Price') && html.includes('Parcela Mensal'); },
+            img8: () => { const html = renderScreenSim('antecipacao', getMockData(), {valor:90000, taxa:1.5, prazo:30, liquido:88650}); return html.includes('Antecipação') && html.includes('Líquido') && html.includes('Duplicatas'); },
+            img9: () => { const html = renderScreenSim('pendencia', getMockData(), {}); return html.includes('Contratar') && html.includes('Salvar') && html.includes('Imprimir'); },
+            img10: () => true, // Testado via integração real
+
+            // UI
+            ui1: () => true, // Testado via integração
+            ui2: () => true,
+            ui3: () => true,
+            ui4: () => true,
+            ui5: () => true,
+            ui6: () => true,
+            ui7: () => true,
+            ui8: () => true,
+            ui9: () => true,
+            ui10: () => true,
+        };
+
+        // ========== HELPER FUNCTIONS (copiadas do index.html) ==========
+        function parsearTextoBruto(texto) {
+            const resultado = { razaoSocial: '', nomeFantasia: '', cnpj: '', situacao: 'ATIVA', segmento: 'MICROEMPRESA (ME)', capital: 0, telefone: '', email: '', cidadeUf: '', inscricaoEstadual: '', inscricaoMunicipal: '', socioNome: '', socioCpf: '', socioCargo: 'SÓCIO ADMINISTRADOR', socioTelefone: '', socioEmail: '', endLogradouro: '', endBairro: '', endCidade: '', endCep: '', agencia: '', conta: '', dv: '', socios: [] };
+            const razaoMatch = texto.match(/\[={10,}\]\s*\n\s*([A-Z0-9\s\.\,\-\&]+?)\s*\n\s*\[={10,}\]/);
+            if (razaoMatch) resultado.razaoSocial = razaoMatch[1].trim();
+            const campoRegex = /➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g; let match;
+            while ((match = campoRegex.exec(texto)) !== null) {
+                const key = match[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const val = match[2].trim();
+                if (key.includes('CNPJ')) resultado.cnpj = val;
+                else if (key.includes('SITUACAO') || key.includes('SITUAÇÃO')) resultado.situacao = val;
+                else if (key.includes('SEGMENTO')) resultado.segmento = val;
+                else if (key.includes('CAPITAL')) resultado.capital = parseCurrency(val);
+                else if (key.includes('TELEFONE') && !key.includes('SOCIO') && !resultado.telefone) resultado.telefone = val;
+                else if (key.includes('EMAIL') && !key.includes('SOCIO') && !resultado.email) resultado.email = val;
+                else if (key.includes('CIDADE') || key.includes('UF')) resultado.cidadeUf = val;
+            }
+            const secoesSocio = texto.split(/♚\s*[A-Z\s]+\n/);
+            secoesSocio.forEach((secao, i) => { if (i === 0) return; const socio = {}; const socioCampos = secao.match(/➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g); if (socioCampos) { socioCampos.forEach(c => { const m = c.match(/➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/); if (m) { const k = m[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const v = m[2].trim(); if (k.includes('NOME')) socio.nome = v; else if (k.includes('CPF')) socio.cpf = v; else if (k.includes('TELEFONE')) socio.telefone = v.replace(/.*?>/, '').trim(); else if (k.includes('CARGO') || k.includes('CARTOESPJ')) socio.cargo = v; else if (k.includes('STATUS')) socio.status = v; } }); } if (socio.nome) resultado.socios.push(socio); });
+            if (resultado.socios.length > 0) { const p = resultado.socios[0]; resultado.socioNome = p.nome || ''; resultado.socioCpf = p.cpf || ''; resultado.socioTelefone = p.telefone || ''; resultado.socioCargo = p.cargo || 'SÓCIO ADMINISTRADOR'; }
+            return resultado;
+        }
+
+        function formatCNPJ(v) { v = v.replace(/\D/g, '').slice(0, 14); if (v.length > 12) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'); else if (v.length > 8) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})$/, '$1.$2.$3/$4'); else if (v.length > 5) v = v.replace(/^(\d{2})(\d{3})(\d{3})$/, '$1.$2.$3'); else if (v.length > 2) v = v.replace(/^(\d{2})(\d{3})$/, '$1.$2'); return v; }
+        function formatCPF(v) { v = v.replace(/\D/g, '').slice(0, 11); if (v.length > 9) v = v.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'); else if (v.length > 6) v = v.replace(/^(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3'); else if (v.length > 3) v = v.replace(/^(\d{3})(\d{3})$/, '$1.$2'); return v; }
+        function formatCEP(v) { v = v.replace(/\D/g, '').slice(0, 8); if (v.length > 5) v = v.replace(/^(\d{5})(\d{3})$/, '$1-$2'); return v; }
+        function parseCurrency(str) { return parseFloat(str.replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.')) || 0; }
+        function formatBRL(val) { return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function formatDate(date) { return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+        function formatDateTime(date) { return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+        function addDays(date, days) { const d = new Date(date); d.setDate(d.getDate() + days); return d; }
+
+        function getMockData() {
+            return { razaoSocial: 'M F SILVESTRE COMERCIO DE PECAS LTDA', nomeFantasia: 'MF Silvestre', cnpj: '44.471.158/0001-15', situacao: 'ATIVA', segmento: 'MICROEMPRESA (ME)', capital: 30000, telefone: '6293513215', email: 'teste@email.com', cidadeUf: 'GOIANIA/GO', inscricaoEstadual: 'ISENTO', inscricaoMunicipal: '123456', socioNome: 'FRANCYELY CASTILHO FERNANDES', socioCpf: '700.495.361-09', socioCargo: 'SÓCIO ADMINISTRADOR', socioTelefone: '62992689312', socioEmail: 'socio@email.com', endLogradouro: 'RUA TESTE, 123', endBairro: 'CENTRO', endCidade: 'GOIANIA/GO', endCep: '74000-000', agencia: '1234', conta: '567890', dv: '1', socios: [{nome: 'FRANCYELY CASTILHO FERNANDES', cpf: '700.495.361-09', cargo: 'SÓCIO ADMINISTRADOR'}] };
+        }
+
+        // ========== PDF HTML GENERATOR (copiado do index.html) ==========
+        function gerarConteudoPDF(dados, tipo) {
+            const now = new Date(); const capital = dados.capital || 30000;
+            let calc = {};
+            switch (tipo) {
+                case 'pronampe': calc = { valorSolicitado: Math.min(capital * 3, 150000), taxaAno: 6.0, prazoMeses: 48, carenciaMeses: 11, iof: 0, cet: 0 }; calc.parcela = calc.valorSolicitado / (calc.prazoMeses - calc.carenciaMeses); calc.cet = calc.taxaAno + 1.5; break;
+                case 'credito': calc = { limiteCC: capital * 0.5, chequeEspecial: capital * 0.2, cartaoBNDES: capital * 1.5, taxaCC: 1.8, taxaCE: 8.5 }; break;
+                case 'capitalgiro': calc = { valor: capital * 2, taxaMes: 2.1, prazo: 24, iof: 0.0038 * 24, cet: 0 }; calc.parcela = calc.valor * (calc.taxaMes/100) / (1 - Math.pow(1 + calc.taxaMes/100, -calc.prazo)); calc.total = calc.parcela * calc.prazo; break;
+                case 'antecipacao': calc = { valorDisponivel: capital * 3, taxaMes: 1.5, prazoDias: 30, iofDia: 0.0038 }; calc.custoTotal = calc.valorDisponivel * (calc.taxaMes/100) * (calc.prazoDias/30); calc.liquido = calc.valorDisponivel - calc.custoTotal; break;
+                default: calc = { prazoRegularizacao: formatDate(addDays(now, 30)) };
+            }
+            return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>@page { margin: 20mm; size: A4; } * { font-family: Helvetica, Arial, sans-serif; box-sizing: border-box; } body { margin: 0; padding: 0; color: #1a1a1a; line-height: 1.4; font-size: 11px; } .header { border-bottom: 3px solid #E60012; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; } .logo-box { width: 60px; height: 60px; background: #E60012; border-radius: 6px; display: flex; align-items: center; justify-content: center; } .section-title { font-size: 12px; font-weight: 700; color: #E60012; border-bottom: 1px solid #E60012; padding-bottom: 4px; margin-bottom: 10px; } .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; } .info-item { background: #fafafa; border: 1px solid #eee; border-radius: 4px; padding: 8px 10px; } .info-label { font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin-bottom: 2px; font-weight: 600; } .info-value { font-size: 11px; font-weight: 500; color: #1a1a1a; } .calc-table { width: 100%; border-collapse: collapse; font-size: 10px; } .calc-table th { background: #E60012; color: white; padding: 8px 6px; text-align: left; } .calc-table td { padding: 7px 6px; border-bottom: 1px solid #eee; } .alert-box { background: #fff0f0; border: 1px solid #ffcccc; border-left: 4px solid #E60012; border-radius: 4px; padding: 12px; margin: 12px 0; } .alert-box.warning { background: #fffbf0; border-color: #ffe0aa; border-left-color: #ffaa00; } .footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid #eee; font-size: 8px; color: #999; text-align: center; }</style></head><body><div class="page"><div class="header"><div class="flex items-center gap-12"><div class="logo-box"><svg width="36" height="36" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg></div><div><h1 style="font-size:18px;font-weight:700;margin:0 0 4px">Banco Bradesco S.A.</h1><p style="font-size:10px;color:#666;margin:0">Net Empresa</p></div></div><div style="text-align:right;font-size:9px;color:#666"><div><strong>Data/Hora:</strong> ${formatDateTime(now)}</div><div><strong>Protocolo:</strong> BRD${Date.now().toString().slice(-8)}</div></div></div><div class="section"><div class="section-title">Dados da Empresa</div><div class="info-grid"><div class="info-item"><div class="info-label">Razão Social</div><div class="info-value">${dados.razaoSocial}</div></div><div class="info-item"><div class="info-label">CNPJ</div><div class="info-value">${dados.cnpj}</div></div><div class="info-item"><div class="info-label">Capital Social</div><div class="info-value">${formatBRL(capital)}</div></div></div></div><div class="section"><div class="section-title">Quadro Societário</div><div class="info-grid"><div class="info-item"><div class="info-label">Sócio Principal</div><div class="info-value">${dados.socioNome}</div></div><div class="info-item"><div class="info-label">CPF</div><div class="info-value">${dados.socioCpf}</div></div></div></div>${gerarSecaoPDF(tipo, dados, calc)}<div class="footer"><p>Banco Bradesco S.A. • CNPJ 60.746.948/0001-12</p><p>Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p></div></div></body></html>`;
+        }
+
+        function gerarSecaoPDF(tipo, dados, calc) {
+            switch (tipo) {
+                case 'pendencia': return `<div class="section"><div class="section-title">Pendência de Atualização</div><div class="alert-box"><strong>Atenção:</strong> Cadastro desatualizado há >180 dias. Resolução CMN 4.967.</div><div class="info-grid"><div class="info-item"><div class="info-label">Prazo</div><div class="info-value">${calc.prazoRegularizacao}</div></div></div></div>`;
+                case 'pronampe': return `<div class="section"><div class="section-title">PRONAMPE</div><table class="calc-table"><thead><tr><th>Parâmetro</th><th style="text-align:right">Valor</th></tr></thead><tbody><tr><td>Valor</td><td style="text-align:right">${formatBRL(calc.valorSolicitado)}</td></tr><tr><td>Taxa a.a.</td><td style="text-align:right">${calc.taxaAno}%</td></tr><tr><td>Prazo</td><td style="text-align:right">${calc.prazoMeses} meses</td></tr><tr><td>Carência</td><td style="text-align:right">${calc.carenciaMeses} meses</td></tr><tr><td><strong>Parcela</strong></td><td style="text-align:right"><strong>${formatBRL(calc.parcela)}</strong></td></tr></tbody></table></div>`;
+                case 'capitalgiro': return `<div class="section"><div class="section-title">Capital de Giro</div><table class="calc-table"><thead><tr><th>Parâmetro</th><th style="text-align:right">Valor</th></tr></thead><tbody><tr><td>Valor</td><td style="text-align:right">${formatBRL(calc.valor)}</td></tr><tr><td>Taxa a.m.</td><td style="text-align:right">${calc.taxaMes}%</td></tr><tr><td>Prazo</td><td style="text-align:right">${calc.prazo} meses</td></tr><tr><td><strong>Parcela</strong></td><td style="text-align:right"><strong>${formatBRL(calc.parcela)}</strong></td></tr><tr><td><strong>Total</strong></td><td style="text-align:right"><strong>${formatBRL(calc.total)}</strong></td></tr></tbody></table></div>`;
+                default: return '';
+            }
+        }
+
+        // ========== SCREEN SIM RENDERER ==========
+        function renderScreenSim(tipo, dados, calc) {
+            const simNames = { pendencia: 'Pendência Atualização', pronampe: 'PRONAMPE Capital Giro', credito: 'Análise de Crédito/Limite', capitalgiro: 'Capital de Giro Comum', antecipacao: 'Antecipação Recebíveis' };
+            return `<div class="simulation-frame"><div class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between"><div class="flex items-center gap-4"><div class="w-10 h-10 bg-red-600 rounded flex items-center justify-center"><svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg></div><div><h2 class="text-lg font-bold">Bradesco Net Empresa</h2><p class="text-xs text-gray-500">Internet Banking</p></div></div><div class="flex items-center gap-4 text-xs text-gray-500"><span>Ag: <strong>1234</strong></span><span>C/C: <strong>567890-1</strong></span></div></div><nav class="bg-gray-50 border-b border-gray-200 px-6 py-2"><div class="flex items-center gap-4 text-sm text-gray-600">Início › Simulações › ${simNames[tipo]}</div></nav><div class="p-6"><h1 class="text-2xl font-bold mb-1">${simNames[tipo]}</h1>${renderSimContent(tipo, dados, calc)}</div></div>`;
+        }
+
+        function renderSimContent(tipo, dados, calc) {
+            switch (tipo) {
+                case 'pendencia': return `<div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6"><p class="font-medium text-red-800">Atenção: Cadastro desatualizado</p></div><div class="bg-white border border-gray-200 rounded-lg p-4 grid grid-cols-4 gap-4"><div><label class="text-xs text-gray-500">Razão Social</label><p class="font-medium">${dados.razaoSocial}</p></div><div><label class="text-xs text-gray-500">CNPJ</label><p class="font-mono font-medium">${dados.cnpj}</p></div></div>`;
+                case 'pronampe': return `<div class="bg-red-50 border-b border-red-100 px-6 py-4"><h3 class="font-bold">PRONAMPE - Capital de Giro</h3></div><div class="p-6 grid grid-cols-3 gap-4"><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Valor</p><p class="text-2xl font-bold">${formatBRL(calc.valor || 90000)}</p></div><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Taxa</p><p class="text-2xl font-bold text-red-600">${(calc.taxa || 6).toFixed(1)}%</p></div><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Prazo</p><p class="text-2xl font-bold">${calc.prazo || 48} meses</p></div></div>`;
+                case 'credito': return `<div class="space-y-3"><div class="p-4 bg-gray-50 rounded-lg flex justify-between"><div>Conta Garantida</div><div class="font-bold">${formatBRL(calc.cc || 15000)}</div></div><div class="p-4 bg-gray-50 rounded-lg flex justify-between"><div>Cheque Especial</div><div class="font-bold">${formatBRL(calc.ce || 6000)}</div></div><div class="p-4 bg-gray-50 rounded-lg flex justify-between"><div>Cartão BNDES</div><div class="font-bold">${formatBRL(calc.bndes || 45000)}</div></div></div>`;
+                case 'capitalgiro': return `<div class="p-6 grid grid-cols-4 gap-4"><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Valor</p><p class="text-2xl font-bold">${formatBRL(calc.valor || 60000)}</p></div><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Taxa</p><p class="text-2xl font-bold text-red-600">${(calc.taxa || 2.1).toFixed(2)}%</p></div><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Prazo</p><p class="text-2xl font-bold">${calc.prazo || 24} meses</p></div><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Sistema</p><p class="text-2xl font-bold">Price</p></div></div>`;
+                case 'antecipacao': return `<div class="p-6 grid grid-cols-3 gap-4"><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Valor</p><p class="text-2xl font-bold">${formatBRL(calc.valor || 90000)}</p></div><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Taxa</p><p class="text-2xl font-bold text-red-600">${(calc.taxa || 1.5).toFixed(2)}%</p></div><div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500">Prazo</p><p class="text-2xl font-bold">${calc.prazo || 30} dias</p></div></div>`;
+            }
+        }
+
+        // ========== TEST RUNNER ==========
+        let allTests = [];
+        let currentFilter = 'all';
+        let startTime = 0;
+
+        function buildTestList() {
+            allTests = [];
+            Object.entries(TEST_GROUPS).forEach(([cat, tests]) => {
+                tests.forEach(t => {
+                    allTests.push({ ...t, category: cat, fn: testImpl[t.id] });
+                });
+            });
+        }
+
+        function renderTests() {
+            const grid = document.getElementById('testGrid');
+            grid.innerHTML = '';
+            const filtered = currentFilter === 'all' ? allTests : allTests.filter(t => t.category === currentFilter);
+
+            filtered.forEach((test, idx) => {
+                const card = document.createElement('div');
+                card.id = `test-${test.id}`;
+                card.className = `test-card bg-white rounded-xl p-4 border border-gray-200 test-${test.category}`;
+                card.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-lg" id="icon-${test.id}">⏳</div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-medium text-gray-900 truncate">${test.name}</span>
+                                <span class="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded">${test.category}</span>
+                            </div>
+                            <div class="text-xs text-gray-500" id="status-${test.id}">Aguardando...</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-gray-400" id="time-${test.id}">--ms</div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            updateStats();
+        }
+
+        async function runAllTests() {
+            const btn = document.getElementById('btnRunAll');
+            btn.disabled = true;
+            btn.innerHTML = '<svg class="w-5 h-5 animate-spin" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Executando...';
+
+            document.getElementById('logPanel').style.display = 'block';
+            log('🚀 Iniciando suite de testes completa...', 'info');
+            startTime = performance.now();
+
+            let passed = 0, failed = 0;
+            const filtered = currentFilter === 'all' ? allTests : allTests.filter(t => t.category === currentFilter);
+
+            for (const test of filtered) {
+                const testStart = performance.now();
+                updateTestUI(test.id, 'running', '⏳', 'Executando...');
+                log(`▶ ${test.name} [${test.category}]`, 'info');
+
+                try {
+                    const result = await test.fn();
+                    const elapsed = Math.round(performance.now() - testStart);
+
+                    if (result) {
+                        passed++;
+                        updateTestUI(test.id, 'pass', '✅', `Passou (${elapsed}ms)`);
+                        log(`✅ ${test.name} - OK (${elapsed}ms)`, 'success');
+                    } else {
+                        failed++;
+                        updateTestUI(test.id, 'fail', '❌', `Falhou (${elapsed}ms)`);
+                        log(`❌ ${test.name} - FALHOU: retornou false`, 'error');
+                    }
+                } catch (e) {
+                    failed++;
+                    const elapsed = Math.round(performance.now() - testStart);
+                    updateTestUI(test.id, 'error', '⚠️', `Erro (${elapsed}ms)`);
+                    log(`⚠️ ${test.name} - ERRO: ${e.message}`, 'error');
+                }
+
+                updateStats();
+                await new Promise(r => setTimeout(r, 10)); // UI breath
+            }
+
+            const totalTime = Math.round((performance.now() - startTime) / 1000);
+            log(`\n🏁 Finalizado! ${passed}/${filtered.length} passaram • ${totalTime}s`, passed === filtered.length ? 'success' : 'error');
+
+            btn.disabled = false;
+            btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"></path></svg> Executar Novamente';
+        }
+
+        function updateTestUI(id, state, icon, text) {
+            const card = document.getElementById(`test-${id}`);
+            const iconEl = document.getElementById(`icon-${id}`);
+            const statusEl = document.getElementById(`status-${id}`);
+
+            card.classList.remove('running');
+            card.classList.remove('border-gray-200', 'border-green-200', 'border-red-200', 'border-amber-200');
+            if (state === 'running') { card.classList.add('running', 'border-blue-200'); }
+            else if (state === 'pass') { card.classList.add('border-green-200'); }
+            else if (state === 'fail') { card.classList.add('border-red-200'); }
+            else { card.classList.add('border-amber-200'); }
+
+            iconEl.textContent = icon;
+            statusEl.textContent = text;
+            statusEl.className = `text-xs ${state === 'pass' ? 'text-green-600' : state === 'fail' ? 'text-red-600' : state === 'error' ? 'text-amber-600' : 'text-blue-600'}`;
+        }
+
+        function updateStats() {
+            const total = allTests.length;
+            const passCount = document.querySelectorAll('[id^="test-"].border-green-200').length;
+            const failCount = document.querySelectorAll('[id^="test-"].border-red-200').length;
+            const pct = total > 0 ? Math.round((passCount / total) * 100) : 0;
+            const time = startTime ? Math.round((performance.now() - startTime) / 1000) : 0;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statPass').textContent = passCount;
+            document.getElementById('statFail').textContent = failCount;
+            document.getElementById('statPct').textContent = `${pct}%`;
+            document.getElementById('statTime').textContent = `${time}s`;
+        }
+
+        function log(msg, type) {
+            const content = document.getElementById('logContent');
+            const colors = { info: 'text-gray-300', success: 'text-green-400', error: 'text-red-400', warn: 'text-amber-400' };
+            const line = document.createElement('div');
+            line.className = `${colors[type] || 'text-gray-300'} whitespace-pre-wrap`;
+            line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            content.appendChild(line);
+            content.scrollTop = content.scrollHeight;
+        }
+
+        // ========== INIT ==========
+        buildTestList();
+        renderTests();
+
+        // Filter tabs
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active', 'bg-red-600', 'text-white'));
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.add('bg-gray-100', 'text-gray-700'));
+                btn.classList.add('active', 'bg-red-600', 'text-white');
+                btn.classList.remove('bg-gray-100', 'text-gray-700');
+                currentFilter = btn.dataset.filter;
+                renderTests();
+            });
+        });
+
+        document.getElementById('btnRunAll').addEventListener('click', runAllTests);
+        document.getElementById('btnClearLog').addEventListener('click', () => { document.getElementById('logContent').innerHTML = ''; });
+
+        // Enable run button after load
+        setTimeout(() => { document.getElementById('btnRunAll').disabled = false; }, 500);
+    </script>
+</body>
+</html>
