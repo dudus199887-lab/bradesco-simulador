@@ -56,8 +56,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold text-gray-900">Simulador Bradesco</h1>
-                    <p class="text-xs text-gray-500">PDFs e Imagens Profissionais</p>
+                    <h1 class="text-xl font-bold text-gray-900">Bradesco Simulador</h1>
+                    <p class="text-xs text-gray-500">Simulações Profissionais</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -366,19 +366,22 @@ Exemplo:
     <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium"></div>
 
     <script>
-        // ========== CONFIGURAÇÕES ==========
-        const SIMULACOES = [
-            { id: 'pendencia', nome: 'Pendência Atualização', desc: 'Cadastro desatualizado >180 dias', icon: '⚠️', category: 'Cadastro' },
-            { id: 'pronampe', nome: 'PRONAMPE Capital Giro', desc: 'Crédito emergencial com garantia FGO', icon: '🏛️', category: 'Crédito' },
-            { id: 'credito', nome: 'Análise de Crédito/Limite', desc: 'Limite conta garantida, cheque especial, BNDES', icon: '💳', category: 'Crédito' },
-            { id: 'capitalgiro', nome: 'Capital de Giro Comum', desc: 'Empréstimo tradicional c/ taxa, prazo, IOF', icon: '💰', category: 'Crédito' },
-            { id: 'antecipacao', nome: 'Antecipação Recebíveis', desc: 'Desconto duplicatas/boletos, taxa antecipação', icon: '📄', category: 'Crédito' },
-        ];
+        // ========== WRAPPER PARA GARANTIR DOM READY ==========
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                // ========== CONFIGURAÇÕES ==========
+                const SIMULACOES = [
+                    { id: 'pendencia', nome: 'Pendência Atualização', desc: 'Cadastro desatualizado >180 dias', icon: '⚠️', category: 'Cadastro' },
+                    { id: 'pronampe', nome: 'PRONAMPE Capital Giro', desc: 'Crédito emergencial com garantia FGO', icon: '🏛️', category: 'Crédito' },
+                    { id: 'credito', nome: 'Análise de Crédito/Limite', desc: 'Limite conta garantida, cheque especial, BNDES', icon: '💳', category: 'Crédito' },
+                    { id: 'capitalgiro', nome: 'Capital de Giro Comum', desc: 'Empréstimo tradicional c/ taxa, prazo, IOF', icon: '💰', category: 'Crédito' },
+                    { id: 'antecipacao', nome: 'Antecipação Recebíveis', desc: 'Desconto duplicatas/boletos, taxa antecipação', icon: '📄', category: 'Crédito' },
+                ];
 
-        let dadosEmpresa = {};
-        let simulacaoSelecionada = 'pendencia';
+                let dadosEmpresa = {};
+                let simulacaoSelecionada = 'pendencia';
 
-        // ========== UTILITÁRIOS ==========
+                // ========== UTILITÁRIOS ==========
         function showToast(msg, type = 'info') {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
@@ -436,7 +439,7 @@ Exemplo:
             if (razaoMatch) resultado.razaoSocial = razaoMatch[1].trim();
 
             // Campos com ➤
-            const campoRegex = /➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g;
+            const campoRegex = /➤\s*([A-ZÀ-Ú\s\/\.]+?)\s*:\s*([^\n]+)/g;
             let match;
             while ((match = campoRegex.exec(texto)) !== null) {
                 const key = match[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
@@ -451,8 +454,8 @@ Exemplo:
                 else if (key.includes('CIDADE') || key.includes('UF')) resultado.cidadeUf = val;
             }
 
-            // Sócios (♚)
-            const secoesSocio = texto.split(/♚\s*[A-Z\s]+\n/);
+            // Sócios (♚) - agora aceita SOCIO 1, SOCIO 2, etc
+            const secoesSocio = texto.split(/♚\s*[A-Z0-9\s]+\n/);
             secoesSocio.forEach((secao, i) => {
                 if (i === 0) return; // primeira parte é antes do primeiro ♚
                 const socio = {};
@@ -1138,11 +1141,8 @@ Exemplo:
             const erro = validarDados(dadosEmpresa);
             if (erro) { showToast(erro, 'error'); return; }
 
-            // Imagem só para Pendência Atualização
-            if (simulacaoSelecionada !== 'pendencia') {
-                showToast('Imagem disponível apenas para Pendência Atualização. Use PDF para as outras.', 'info');
-                return;
-            }
+            // Imagem disponível para todas simulações
+            // if (simulacaoSelecionada !== 'pendencia') { return; } // Removida restrição
 
             showToast('Gerando imagem igual ao print...', 'info');
             document.getElementById('btnGerarImg').disabled = true;
@@ -2056,6 +2056,13 @@ Exemplo:
 ########################################################`;
                 showToast('Exemplo carregado. Clique em "Extrair Dados"', 'info');
             }
+        });
+            // Inicialização final
+            console.log('✅ Bradesco Simulador carregado com sucesso');
+        } catch (e) {
+            console.error('❌ Erro ao inicializar:', e);
+            alert('Erro ao carregar o simulador. Verifique o console (F12).');
+        }
         });
     </script>
 </body>
