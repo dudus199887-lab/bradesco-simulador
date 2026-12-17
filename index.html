@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador Bradesco Net Empresas - Profissional</title>
+    <title>Simulador Bradesco Net Empresas</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
@@ -56,15 +56,108 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold text-gray-900">Simulador Bradesco Net Empresas</h1>
-                    <p class="text-xs text-gray-500">Geração de PDFs e Imagens Profissionais</p>
+                    <h1 class="text-xl font-bold text-gray-900">Simulador Bradesco</h1>
+                    <p class="text-xs text-gray-500">PDFs e Imagens Profissionais</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500 hidden sm:block">v2.0 • Parser Automático</span>
+                <span class="text-xs text-gray-500 hidden sm:block">v2.0</span>
+                <button id="btnAdmin" class="text-xs text-gray-500 hover:text-red-600 font-medium px-2 py-1" title="Painel Admin">👤 Admin</button>
             </div>
         </div>
     </header>
+
+    <!-- Modal Admin -->
+    <div id="modalAdmin" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between p-4 border-b border-gray-200">
+                <h2 class="text-lg font-bold text-gray-900">👤 Painel de Administração</h2>
+                <button id="btnCloseAdmin" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-4 space-y-4">
+                <!-- Login Admin -->
+                <div id="adminLogin" class="space-y-3">
+                    <p class="text-sm text-gray-600">Acesso restrito. Digite a senha de administrador.</p>
+                    <input type="password" id="adminPassword" class="input-field" placeholder="Senha de administrador">
+                    <button id="btnAdminLogin" class="btn-primary w-full">Entrar</button>
+                    <p class="text-xs text-gray-500 text-center">Senha padrão: <code class="bg-gray-100 px-1 rounded">bradesco2024</code></p>
+                </div>
+
+                <!-- Painel Admin (escondido até logar) -->
+                <div id="adminPanel" class="hidden space-y-4">
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-3">
+                        <p class="text-sm font-medium text-green-800">✅ Logado como administrador</p>
+                    </div>
+
+                    <!-- Alterar Senha -->
+                    <div class="border-t border-gray-200 pt-4">
+                        <h3 class="text-sm font-semibold text-gray-900 mb-3">🔐 Alterar Senha Admin</h3>
+                        <div class="space-y-2">
+                            <input type="password" id="adminNewPass" class="input-field" placeholder="Nova senha (mín. 6 chars)">
+                            <input type="password" id="adminConfirmPass" class="input-field" placeholder="Confirmar nova senha">
+                            <button id="btnChangeAdminPass" class="btn-secondary w-full text-sm">Salvar Nova Senha</button>
+                        </div>
+                    </div>
+
+                    <!-- Usuários Autorizados -->
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold text-gray-900">👥 Usuários Autorizados</h3>
+                            <button id="btnAddUser" class="btn-primary text-sm px-3 py-1.5">+ Adicionar</button>
+                        </div>
+                        <div id="userList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                        <p class="text-xs text-gray-500">Usuários aqui podem acessar o simulador. Administrador sempre tem acesso.</p>
+                    </div>
+
+                    <!-- Configurações -->
+                    <div class="border-t border-gray-200 pt-4">
+                        <h3 class="text-sm font-semibold text-gray-900 mb-3">⚙️ Configurações</h3>
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" id="adminRequireAuth" class="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500">
+                            <span class="text-gray-700">Exigir login para acessar o simulador</span>
+                        </label>
+                    </div>
+
+                    <button id="btnLogoutAdmin" class="btn-secondary w-full text-sm mt-4">Sair do Admin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Adicionar Usuário -->
+    <div id="modalAddUser" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-xl max-w-sm w-full">
+            <div class="flex items-center justify-between p-4 border-b border-gray-200">
+                <h2 class="text-lg font-bold text-gray-900">➕ Adicionar Usuário</h2>
+                <button id="btnCloseAddUser" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <input type="text" id="newUserName" class="input-field" placeholder="Nome completo">
+                <input type="email" id="newUserEmail" class="input-field" placeholder="E-mail (login)">
+                <input type="password" id="newUserPass" class="input-field" placeholder="Senha inicial (mín. 6 chars)">
+                <div class="flex gap-2">
+                    <button id="btnSaveUser" class="btn-primary flex-1 text-sm">Salvar</button>
+                    <button id="btnCancelAddUser" class="btn-secondary flex-1 text-sm">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Login Usuário -->
+    <div id="modalUserLogin" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-xl max-w-sm w-full">
+            <div class="flex items-center justify-between p-4 border-b border-gray-200">
+                <h2 class="text-lg font-bold text-gray-900">🔐 Acesso ao Simulador</h2>
+            </div>
+            <div class="p-4 space-y-3">
+                <p class="text-sm text-gray-600">Digite seu e-mail e senha para acessar.</p>
+                <input type="email" id="userLoginEmail" class="input-field" placeholder="E-mail cadastrado">
+                <input type="password" id="userLoginPass" class="input-field" placeholder="Senha">
+                <button id="btnUserLogin" class="btn-primary w-full">Entrar</button>
+                <p class="text-xs text-gray-500 text-center">Não tem acesso? Contate o administrador.</p>
+            </div>
+        </div>
+    </div>
 
     <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
         <div class="grid lg:grid-cols-[380px_1fr] gap-6">
@@ -1040,17 +1133,22 @@ Exemplo:
             }
         }
 
-        // ========== GERAR IMAGEM (PRINT STYLE) ==========
+        // ========== GERAR IMAGEM (SÓ PARA PENDÊNCIA - IGUAL AO PRINT) ==========
         async function gerarImagem() {
             const erro = validarDados(dadosEmpresa);
             if (erro) { showToast(erro, 'error'); return; }
 
-            showToast('Gerando imagem estilo print...', 'info');
+            // Imagem só para Pendência Atualização
+            if (simulacaoSelecionada !== 'pendencia') {
+                showToast('Imagem disponível apenas para Pendência Atualização. Use PDF para as outras.', 'info');
+                return;
+            }
+
+            showToast('Gerando imagem igual ao print...', 'info');
             document.getElementById('btnGerarImg').disabled = true;
             document.getElementById('btnGerarImg').innerHTML = '<svg class="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Gerando...';
 
             try {
-                // Criar container dedicado para captura (fora da tela)
                 const captureContainer = document.createElement('div');
                 captureContainer.id = 'captureContainer';
                 captureContainer.style.position = 'absolute';
@@ -1059,10 +1157,10 @@ Exemplo:
                 captureContainer.style.zIndex = '-1';
                 document.body.appendChild(captureContainer);
 
-                // Renderizar frame completo do Net Empresa
-                await renderFullNetEmpresaFrame(dadosEmpresa, simulacaoSelecionada, captureContainer);
+                // Renderizar EXATAMENTE a tela de pendência (igual ao seu print)
+                await renderPendenciaPrintFrame(dadosEmpresa, captureContainer);
 
-                const frame = captureContainer.querySelector('.simulation-full-frame');
+                const frame = captureContainer.querySelector('.pendencia-print-frame');
                 const canvas = await html2canvas(frame, {
                     scale: 2,
                     useCORS: true,
@@ -1078,48 +1176,174 @@ Exemplo:
 
                 const link = document.createElement('a');
                 const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-                const simName = SIMULACOES.find(s => s.id === simulacaoSelecionada).nome.replace(/\s+/g, '_');
                 const empresaName = dadosEmpresa.razaoSocial?.replace(/[^A-Z0-9]/gi, '_').slice(0, 30) || 'EMPRESA';
-                link.download = `Bradesco_NetEmpresa_${simName}_${empresaName}_${timestamp}.png`;
+                link.download = `Bradesco_Pendencia_Atualizacao_${empresaName}_${timestamp}.png`;
                 link.href = canvas.toDataURL('image/png', 1.0);
                 link.click();
 
-                showToast('Imagem (print Net Empresa) baixada com sucesso!', 'success');
+                showToast('Imagem (print pendência) baixada com sucesso!', 'success');
             } catch (e) {
                 console.error('Erro imagem:', e);
                 showToast('Erro ao gerar imagem: ' + e.message, 'error');
             } finally {
                 document.getElementById('btnGerarImg').disabled = false;
-                document.getElementById('btnGerarImg').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Gerar Imagem (Print Style)';
+                document.getElementById('btnGerarImg').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Gerar Imagem (Print Pendência)';
             }
         }
 
-        // ========== RENDERIZAÇÃO COMPLETA NET EMPRESA (com menu lateral, header, etc) ==========
-        async function renderFullNetEmpresaFrame(dados, tipo, container) {
+        // ========== RENDER TELA PENDÊNCIA - IGUAL AO SEU PRINT ==========
+        async function renderPendenciaPrintFrame(dados, container) {
             const now = new Date();
+            const prazo30 = addDays(now, 30);
             const capital = dados.capital || 30000;
-            const custom = getParametrosCustomizados(tipo);
-            const sim = SIMULACOES.find(s => s.id === tipo);
 
-            // Cálculos
-            let calc = {};
-            switch (tipo) {
-                case 'pronampe':
-                    calc = { valor: custom.valor, taxa: custom.taxa, prazo: custom.prazo, carencia: custom.carencia, parcela: custom.valor / (custom.prazo - custom.carencia) };
-                    break;
-                case 'credito':
-                    calc = { cc: custom.cc, ce: custom.ce, bndes: custom.bndes, taxaCC: custom.taxaCC, taxaCE: custom.taxaCE };
-                    break;
-                case 'capitalgiro':
-                    const t = custom.taxa / 100;
-                    calc = { valor: custom.valor, taxa: custom.taxa, prazo: custom.prazo, parcela: custom.valor * t / (1 - Math.pow(1 + t, -custom.prazo)) };
-                    break;
-                case 'antecipacao':
-                    calc = { valor: custom.valor, taxa: custom.taxa, prazo: custom.prazo, liquido: custom.valor - (custom.valor * (custom.taxa/100) * (custom.prazo/30)) };
-                    break;
-                default:
-                    calc = { prazo: formatDate(addDays(now, 30)) };
-            }
+            const html = `
+<div class="pendencia-print-frame" style="width: 1024px; background: #F5F5F5; font-family: 'Inter', sans-serif; min-height: 100vh; padding: 20px;">
+    <!-- Header Bradesco Net Empresa - IGUAL AO PRINT -->
+    <div style="background: white; border-bottom: 1px solid #E0E0E0; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px 8px 0 0;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 40px; height: 40px; background: #E60012; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            </div>
+            <div>
+                <div style="font-weight: 700; font-size: 16px; color: #1a1a1a;">Bradesco Net Empresa</div>
+                <div style="font-size: 11px; color: #888;">Internet Banking Empresarial</div>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px; font-size: 12px; color: #666;">
+            <span>Agência: <strong style="font-family: monospace; color: #1a1a1a;">${dados.agencia || '1234'}</strong></span>
+            <span>Conta: <strong style="font-family: monospace; color: #1a1a1a;">${dados.conta || '567890'}-${dados.dv || '1'}</strong></span>
+        </div>
+    </div>
+
+    <!-- Breadcrumbs -->
+    <nav style="background: #F5F5F5; padding: 12px 24px; font-size: 13px; color: #888; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <span style="color: #666; cursor: default;">Início</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <span style="color: #666; cursor: default;">Cadastros</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <span style="color: #666; cursor: default;">Atualização Cadastral</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        <span style="color: #1a1a1a; font-weight: 500;">Pendência de Atualização</span>
+    </nav>
+
+    <!-- Conteúdo Principal -->
+    <div style="padding: 24px;">
+        <!-- Título da Tela -->
+        <div style="margin-bottom: 24px;">
+            <h1 style="font-size: 24px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px;">Pendência de Atualização Cadastral</h1>
+            <p style="font-size: 14px; color: #666;">Identificamos pendências no cadastro da sua empresa. Regularize para continuar usando todos os serviços.</p>
+        </div>
+
+        <!-- Alerta Vermelho - IGUAL AO PRINT -->
+        <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 16px; margin-bottom: 24px; display: flex; gap: 12px;">
+            <div style="width: 36px; height: 36px; background: #FEE2E2; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="#EF4444"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+            </div>
+            <div style="flex: 1;">
+                <p style="font-size: 14px; font-weight: 600; color: #991B1B; margin-bottom: 4px;">Atenção: Cadastro desatualizado</p>
+                <p style="font-size: 13px; color: #B91C1C; line-height: 1.5;">Sua empresa possui dados cadastrais pendentes de atualização há mais de 180 dias. Conforme normas do Banco Central (Resolução CMN 4.967), a atualização é obrigatória para manutenção da conta ativa.</p>
+            </div>
+        </div>
+
+        <!-- Dados da Empresa -->
+        <div style="margin-bottom: 24px;">
+            <h2 style="font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="#E60012"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+                Dados da Empresa
+            </h2>
+            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 8px; overflow: hidden;">
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid #E5E7EB;">
+                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-bottom: 1px solid #E5E7EB;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Razão Social</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.razaoSocial}</div>
+                    </div>
+                    <div style="padding: 16px; border-bottom: 1px solid #E5E7EB;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Nome Fantasia</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.nomeFantasia || 'Não informado'}</div>
+                    </div>
+                    <div style="padding: 16px; border-right: 1px solid #E5E7EB;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CNPJ</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.cnpj}</div>
+                    </div>
+                    <div style="padding: 16px;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Situação Cadastral</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;"><span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; background: #FEE2E2; color: #991B1B;">PENDENTE</span></div>
+                    </div>
+                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-top: 1px solid #E5E7EB;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Segmento</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.segmento}</div>
+                    </div>
+                    <div style="padding: 16px; border-top: 1px solid #E5E7EB;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Capital Social</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${formatBRL(capital)}</div>
+                    </div>
+                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-top: 1px solid #E5E7EB;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Inscrição Estadual</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoEstadual || 'ISENTO'}</div>
+                    </div>
+                    <div style="padding: 16px; border-top: 1px solid #E5E7EB;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Inscrição Municipal</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoMunicipal || 'Não informado'}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responsável Legal -->
+        <div style="margin-bottom: 24px;">
+            <h2 style="font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="#E60012"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+                Responsável Legal
+            </h2>
+            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+                    <div>
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CPF</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.socioCpf}</div>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Nome Completo</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioNome}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Cargo</div>
+                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioCargo}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prazo - Amarelo -->
+        <div style="margin-bottom: 24px; padding: 16px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;">
+            <div style="display: flex; align-items: flex-start; gap: 12px;">
+                <div style="width: 36px; height: 36px; background: #FEF3C7; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="#F59E0B"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                </div>
+                <div style="flex: 1;">
+                    <p style="font-size: 14px; font-weight: 600; color: #92400E; margin-bottom: 4px;">Prazo para regularização: <strong>${formatDate(prazo30)}</strong> (30 dias corridos)</p>
+                    <p style="font-size: 12px; color: #B45309;">Caso a atualização não seja realizada no prazo, a conta poderá ter movimentações restritas conforme Resolução CMN nº 4.967/2021.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões de Ação -->
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid #E5E7EB;">
+            <button style="flex: 1; min-width: 160px; background: #E60012; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Atualizar Cadastro</button>
+            <button style="flex: 1; min-width: 160px; background: white; color: #374151; border: 1px solid #D1D5DB; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Imprimir Comprovante</button>
+            <button style="flex: 1; min-width: 160px; background: white; color: #374151; border: 1px solid #D1D5DB; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Voltar</button>
+        </div>
+
+        <!-- Rodapé -->
+        <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 11px; color: #9CA3AF;">
+            <p>Bradesco S.A. - Todos os direitos reservados</p>
+            <p style="margin-top: 4px;">Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
+        </div>
+    </div>
+</div>`;
+
+            container.innerHTML = html;
+        }
 
             // Montar HTML completo do Net Empresa (layout realista)
             const html = `
@@ -1616,6 +1840,63 @@ Exemplo:
             }
         }
 
+        // ========== ADMIN PANEL LOGIC ==========
+        const ADMIN_STORAGE_KEY = 'bradesco_admin_config';
+        const USER_STORAGE_KEY = 'bradesco_users';
+        const SESSION_KEY = 'bradesco_session';
+
+        function getAdminConfig() {
+            const stored = localStorage.getItem(ADMIN_STORAGE_KEY);
+            return stored ? JSON.parse(stored) : { password: 'bradesco2024', requireAuth: false };
+        }
+        function saveAdminConfig(config) { localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(config)); }
+        function getUsers() { const stored = localStorage.getItem(USER_STORAGE_KEY); return stored ? JSON.parse(stored) : []; }
+        function saveUsers(users) { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(users)); }
+        function getSession() { const stored = sessionStorage.getItem(SESSION_KEY); return stored ? JSON.parse(stored) : null; }
+        function setSession(user) { sessionStorage.setItem(SESSION_KEY, JSON.stringify(user)); }
+        function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
+
+        function checkAuth() {
+            const config = getAdminConfig();
+            if (!config.requireAuth) return true;
+            const session = getSession();
+            if (!session) return false;
+            const users = getUsers();
+            const user = users.find(u => u.email === session.email && u.password === session.password);
+            return !!user;
+        }
+
+        function showAdminModal() { document.getElementById('modalAdmin').classList.remove('hidden'); document.getElementById('modalAdmin').classList.add('flex'); }
+        function hideAdminModal() { document.getElementById('modalAdmin').classList.add('hidden'); document.getElementById('modalAdmin').classList.remove('flex'); document.getElementById('adminLogin').classList.remove('hidden'); document.getElementById('adminPanel').classList.add('hidden'); document.getElementById('adminPassword').value = ''; }
+        function showAddUserModal() { document.getElementById('modalAddUser').classList.remove('hidden'); document.getElementById('modalAddUser').classList.add('flex'); }
+        function hideAddUserModal() { document.getElementById('modalAddUser').classList.add('hidden'); document.getElementById('modalAddUser').classList.remove('flex'); document.getElementById('newUserName').value = ''; document.getElementById('newUserEmail').value = ''; document.getElementById('newUserPass').value = ''; }
+        function showUserLoginModal() { document.getElementById('modalUserLogin').classList.remove('hidden'); document.getElementById('modalUserLogin').classList.add('flex'); }
+        function hideUserLoginModal() { document.getElementById('modalUserLogin').classList.add('hidden'); document.getElementById('modalUserLogin').classList.remove('flex'); document.getElementById('userLoginEmail').value = ''; document.getElementById('userLoginPass').value = ''; }
+
+        function renderUserList() {
+            const users = getUsers();
+            const list = document.getElementById('userList');
+            if (users.length === 0) { list.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">Nenhum usuário cadastrado</p>'; return; }
+            list.innerHTML = users.map((u, i) => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">${u.name.charAt(0).toUpperCase()}</div>
+                        <div>
+                            <p class="font-medium text-gray-900 text-sm">${u.name}</p>
+                            <p class="text-xs text-gray-500">${u.email}</p>
+                        </div>
+                    </div>
+                    <button data-idx="${i}" class="btn-delete-user text-red-500 hover:text-red-700 text-sm font-medium">Remover</button>
+                </div>
+            `).join('');
+            list.querySelectorAll('.btn-delete-user').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.idx);
+                    if (confirm('Remover este usuário?')) { const users = getUsers(); users.splice(idx, 1); saveUsers(users); renderUserList(); showToast('Usuário removido', 'success'); }
+                });
+            });
+        }
+
         // ========== EVENT LISTENERS ==========
         document.getElementById('btnParsear').addEventListener('click', () => {
             const texto = document.getElementById('textoBruto').value.trim();
@@ -1696,6 +1977,53 @@ Exemplo:
             }
         });
         observer.observe(document.getElementById('simulacoesGrid'), { childList: true });
+
+        // ========== ADMIN EVENT LISTENERS ==========
+        document.getElementById('btnAdmin').addEventListener('click', () => {
+            const config = getAdminConfig();
+            if (config.requireAuth && !getSession()) { showUserLoginModal(); }
+            else { showAdminModal(); }
+        });
+        document.getElementById('btnCloseAdmin').addEventListener('click', hideAdminModal);
+        document.getElementById('btnAdminLogin').addEventListener('click', () => {
+            const pass = document.getElementById('adminPassword').value;
+            if (pass === getAdminConfig().password) { document.getElementById('adminLogin').classList.add('hidden'); document.getElementById('adminPanel').classList.remove('hidden'); renderUserList(); showToast('Acesso admin liberado', 'success'); }
+            else { showToast('Senha incorreta', 'error'); }
+        });
+        document.getElementById('btnLogoutAdmin').addEventListener('click', () => { hideAdminModal(); showToast('Saiu do admin', 'info'); });
+        document.getElementById('btnChangeAdminPass').addEventListener('click', () => {
+            const np = document.getElementById('adminNewPass').value;
+            const cp = document.getElementById('adminConfirmPass').value;
+            if (!np || np.length < 6) { showToast('Mínimo 6 caracteres', 'error'); return; }
+            if (np !== cp) { showToast('Senhas não conferem', 'error'); return; }
+            const cfg = getAdminConfig(); cfg.password = np; saveAdminConfig(cfg); showToast('Senha admin alterada', 'success'); document.getElementById('adminNewPass').value = ''; document.getElementById('adminConfirmPass').value = '';
+        });
+        document.getElementById('adminRequireAuth').addEventListener('change', (e) => { const cfg = getAdminConfig(); cfg.requireAuth = e.target.checked; saveAdminConfig(cfg); showToast(e.target.checked ? 'Login obrigatório ativado' : 'Login obrigatório desativado', 'success'); });
+        document.getElementById('btnAddUser').addEventListener('click', showAddUserModal);
+        document.getElementById('btnCloseAddUser').addEventListener('click', hideAddUserModal);
+        document.getElementById('btnCancelAddUser').addEventListener('click', hideAddUserModal);
+        document.getElementById('btnSaveUser').addEventListener('click', () => {
+            const name = document.getElementById('newUserName').value.trim();
+            const email = document.getElementById('newUserEmail').value.trim().toLowerCase();
+            const pass = document.getElementById('newUserPass').value;
+            if (!name || !email || !pass || pass.length < 6) { showToast('Preencha todos os campos (senha mín. 6)', 'error'); return; }
+            const users = getUsers();
+            if (users.find(u => u.email === email)) { showToast('E-mail já cadastrado', 'error'); return; }
+            users.push({ name, email, password: pass, createdAt: new Date().toISOString() }); saveUsers(users); hideAddUserModal(); renderUserList(); showToast('Usuário adicionado', 'success');
+        });
+        document.getElementById('btnUserLogin').addEventListener('click', () => {
+            const email = document.getElementById('userLoginEmail').value.trim().toLowerCase();
+            const pass = document.getElementById('userLoginPass').value;
+            const users = getUsers();
+            const user = users.find(u => u.email === email && u.password === pass);
+            if (user) { setSession(user); hideUserLoginModal(); showToast(`Bem-vindo, ${user.name}!`, 'success'); }
+            else { showToast('E-mail ou senha incorretos', 'error'); }
+        });
+
+        // Verifica autenticação ao carregar
+        const config = getAdminConfig();
+        if (config.requireAuth && !checkAuth()) { setTimeout(() => showUserLoginModal(), 500); }
+        document.getElementById('adminRequireAuth').checked = config.requireAuth;
 
         // Inicialização
         renderSimulacoesGrid();
