@@ -584,6 +584,13 @@ Exemplo:
                     simulacaoSelecionada = btn.dataset.sim;
                     renderSimulacoesGrid();
                     renderParametrosSimulacao();
+                    // Mostra/esconde botão de imagem: só para Pendência
+                    const btnImg = document.getElementById('btnGerarImg');
+                    if (simulacaoSelecionada === 'pendencia') {
+                        btnImg.style.display = 'flex';
+                    } else {
+                        btnImg.style.display = 'none';
+                    }
                 });
             });
         }
@@ -1136,13 +1143,16 @@ Exemplo:
             }
         }
 
-        // ========== GERAR IMAGEM (SÓ PARA PENDÊNCIA - IGUAL AO PRINT) ==========
+        // ========== GERAR IMAGEM (SÓ PARA PENDÊNCIA - ESTILO FOTO/PRINT DA TELA) ==========
         async function gerarImagem() {
             const erro = validarDados(dadosEmpresa);
             if (erro) { showToast(erro, 'error'); return; }
 
-            // Imagem disponível para todas simulações
-            // if (simulacaoSelecionada !== 'pendencia') { return; } // Removida restrição
+            // Só permite imagem para Pendência Atualização (estilo foto do monitor)
+            if (simulacaoSelecionada !== 'pendencia') {
+                showToast('Imagem estilo print só disponível para Pendência Atualização. Use PDF para as outras.', 'info');
+                return;
+            }
 
             showToast('Gerando imagem igual ao print...', 'info');
             document.getElementById('btnGerarImg').disabled = true;
@@ -2027,6 +2037,8 @@ Exemplo:
 
         // Inicialização
         renderSimulacoesGrid();
+        // Estado inicial do botão imagem (pendencia é default)
+        document.getElementById('btnGerarImg').style.display = 'flex';
 
         // Carregar exemplo ao clicar Ctrl+E
         document.addEventListener('keydown', (e) => {
