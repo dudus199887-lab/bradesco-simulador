@@ -1044,33 +1044,221 @@ Exemplo:
             document.getElementById('btnGerarImg').innerHTML = '<svg class="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Gerando...';
 
             try {
-                // Renderizar o frame de simulação na tela escondida
-                await renderScreenSimulation(dadosEmpresa, simulacaoSelecionada);
+                // Criar container dedicado para captura (fora da tela)
+                const captureContainer = document.createElement('div');
+                captureContainer.id = 'captureContainer';
+                captureContainer.style.position = 'absolute';
+                captureContainer.style.left = '-9999px';
+                captureContainer.style.top = '0';
+                captureContainer.style.zIndex = '-1';
+                document.body.appendChild(captureContainer);
 
-                const frame = document.getElementById('screenSimFrame');
+                // Renderizar frame completo do Net Empresa
+                await renderFullNetEmpresaFrame(dadosEmpresa, simulacaoSelecionada, captureContainer);
+
+                const frame = captureContainer.querySelector('.simulation-full-frame');
                 const canvas = await html2canvas(frame, {
                     scale: 2,
                     useCORS: true,
                     logging: false,
                     backgroundColor: '#F5F5F5',
                     width: frame.scrollWidth,
-                    height: frame.scrollHeight
+                    height: frame.scrollHeight,
+                    windowWidth: frame.scrollWidth,
+                    windowHeight: frame.scrollHeight
                 });
+
+                document.body.removeChild(captureContainer);
 
                 const link = document.createElement('a');
                 const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-                link.download = `Bradesco_Print_${SIMULACOES.find(s => s.id === simulacaoSelecionada).nome.replace(/\s+/g, '_')}_${timestamp}.png`;
+                const simName = SIMULACOES.find(s => s.id === simulacaoSelecionada).nome.replace(/\s+/g, '_');
+                const empresaName = dadosEmpresa.razaoSocial?.replace(/[^A-Z0-9]/gi, '_').slice(0, 30) || 'EMPRESA';
+                link.download = `Bradesco_NetEmpresa_${simName}_${empresaName}_${timestamp}.png`;
                 link.href = canvas.toDataURL('image/png', 1.0);
                 link.click();
 
-                showToast('Imagem (print style) baixada com sucesso!', 'success');
+                showToast('Imagem (print Net Empresa) baixada com sucesso!', 'success');
             } catch (e) {
-                console.error(e);
-                showToast('Erro ao gerar imagem. Tente novamente.', 'error');
+                console.error('Erro imagem:', e);
+                showToast('Erro ao gerar imagem: ' + e.message, 'error');
             } finally {
                 document.getElementById('btnGerarImg').disabled = false;
                 document.getElementById('btnGerarImg').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Gerar Imagem (Print Style)';
             }
+        }
+
+        // ========== RENDERIZAÇÃO COMPLETA NET EMPRESA (com menu lateral, header, etc) ==========
+        async function renderFullNetEmpresaFrame(dados, tipo, container) {
+            const now = new Date();
+            const capital = dados.capital || 30000;
+            const custom = getParametrosCustomizados(tipo);
+            const sim = SIMULACOES.find(s => s.id === tipo);
+
+            // Cálculos
+            let calc = {};
+            switch (tipo) {
+                case 'pronampe':
+                    calc = { valor: custom.valor, taxa: custom.taxa, prazo: custom.prazo, carencia: custom.carencia, parcela: custom.valor / (custom.prazo - custom.carencia) };
+                    break;
+                case 'credito':
+                    calc = { cc: custom.cc, ce: custom.ce, bndes: custom.bndes, taxaCC: custom.taxaCC, taxaCE: custom.taxaCE };
+                    break;
+                case 'capitalgiro':
+                    const t = custom.taxa / 100;
+                    calc = { valor: custom.valor, taxa: custom.taxa, prazo: custom.prazo, parcela: custom.valor * t / (1 - Math.pow(1 + t, -custom.prazo)) };
+                    break;
+                case 'antecipacao':
+                    calc = { valor: custom.valor, taxa: custom.taxa, prazo: custom.prazo, liquido: custom.valor - (custom.valor * (custom.taxa/100) * (custom.prazo/30)) };
+                    break;
+                default:
+                    calc = { prazo: formatDate(addDays(now, 30)) };
+            }
+
+            // Montar HTML completo do Net Empresa (layout realista)
+            const html = `
+<div class="simulation-full-frame" style="width: 1366px; background: #F5F5F5; font-family: 'Inter', sans-serif;">
+    <!-- TOP BAR - Header Bradesco -->
+    <header style="background: #fff; border-bottom: 1px solid #E0E0E0; height: 60px; display: flex; align-items: center; padding: 0 24px; position: sticky; top: 0; z-index: 100;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666;" title="Menu">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <div style="width: 40px; height: 40px; background: #E60012; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            </div>
+            <div>
+                <div style="font-weight: 700; font-size: 16px; color: #1a1a1a;">Bradesco Net Empresa</div>
+                <div style="font-size: 11px; color: #888;">Internet Banking Empresarial</div>
+            </div>
+        </div>
+        <div style="flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 24px;">
+            <div style="text-align: right; font-size: 11px; color: #888;">
+                <div>Ag: <strong style="font-family: monospace;">${dados.agencia || '1234'}</strong></div>
+                <div>C/C: <strong style="font-family: monospace;">${dados.conta || '567890'}-${dados.dv || '1'}</strong></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666; position: relative;" title="Notificações">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <span style="position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: #E60012; border-radius: 50%;"></span>
+                </button>
+                <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666;" title="Ajuda">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </button>
+                <div style="width: 1px; height: 24px; background: #E0E0E0;"></div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #F5F5F5; border-radius: 20px;">
+                    <div style="width: 28px; height: 28px; background: #E60012; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 12px;">
+                        ${(dados.socioNome || 'J').charAt(0)}
+                    </div>
+                    <div style="text-align: left;">
+                        <div style="font-size: 12px; font-weight: 600; color: #1a1a1a;">${dados.socioNome || 'Usuário'}</div>
+                        <div style="font-size: 10px; color: #888;">${dados.socioCargo || 'SÓCIO ADMINISTRADOR'}</div>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #888;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <div style="display: flex; min-height: calc(100vh - 60px);">
+        <!-- SIDE MENU -->
+        <aside style="width: 260px; background: #fff; border-right: 1px solid #E0E0E0; padding: 16px 0; overflow-y: auto; flex-shrink: 0;">
+            <!-- Busca -->
+            <div style="padding: 0 16px 16px;">
+                <div style="position: relative;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #aaa;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" placeholder="Buscar menus, serviços..." style="width: 100%; padding: 10px 12px 10px 40px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; outline: none;">
+                </div>
+            </div>
+            <div style="border-top: 1px solid #E0E0E0; padding-top: 8px;">
+                ${renderSideMenu()}
+            </div>
+        </aside>
+
+        <!-- CONTENT AREA -->
+        <main style="flex: 1; padding: 24px; background: #F5F5F5; overflow-y: auto;">
+            <!-- BREADCRUMB -->
+            <nav style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #888; margin-bottom: 24px; flex-wrap: wrap;">
+                <span style="color: #666; cursor: pointer;">Início</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                <span style="color: #666; cursor: pointer;">Simulações</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                <span style="color: #1a1a1a; font-weight: 500;">${sim.nome}</span>
+            </nav>
+
+            <!-- PAGE HEADER -->
+            <div style="background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #E0E0E0;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <h1 style="font-size: 24px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px;">${sim.nome}</h1>
+                        <p style="color: #666; font-size: 14px;">${sim.desc}</p>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button style="padding: 10px 20px; background: #fff; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; font-weight: 500; color: #333; cursor: pointer;">Salvar simulação</button>
+                        <button style="padding: 10px 20px; background: #fff; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; font-weight: 500; color: #333; cursor: pointer;">Imprimir</button>
+                        <button style="padding: 10px 20px; background: #E60012; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer;">Contratar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EMPRESA INFO BAR -->
+            <div style="background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #E0E0E0;">
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+                    <div>
+                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Razão Social</div>
+                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${dados.razaoSocial}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CNPJ</div>
+                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px; font-family: monospace;">${dados.cnpj}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Segmento</div>
+                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${dados.segmento}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Capital Social</div>
+                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${formatBRL(capital)}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIMULATION CONTENT -->
+            ${renderScreenSimulacao(tipo, dados, calc)}
+
+            <!-- FOOTER -->
+            <div style="text-align: center; padding: 24px; color: #888; font-size: 11px; border-top: 1px solid #E0E0E0; margin-top: 24px;">
+                <p>Banco Bradesco S.A. • CNPJ 60.746.948/0001-12 • Cidade de Deus, s/n - Vila Yara - Osasco/SP</p>
+                <p style="margin-top: 4px;">Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
+                <p style="margin-top: 8px; color: #aaa;">Esta é uma simulação. Valores e condições sujeitos a análise de crédito.</p>
+            </div>
+        </main>
+    </div>
+</div>`;
+
+            container.innerHTML = html;
+        }
+
+        function renderSideMenu() {
+            const menus = [
+                { icon: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', label: 'Início', active: false },
+                { icon: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', label: 'Minha Conta', active: false },
+                { icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', label: 'Cartões', active: false },
+                { icon: 'M21 12V7H5a2 2 0 0 1 0-4h14v4', label: 'Empréstimos', active: false },
+                { icon: 'M21 12V7H5a2 2 0 0 1 0-4h14v4', label: 'Financiamentos', active: false },
+                { icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z', label: 'Investimentos', active: false },
+                { icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', label: 'Seguros', active: false },
+                { icon: 'M22 11.08V12a10 10 0 1 1-5.93-9.14', label: 'Câmbio', active: false },
+                { icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', label: 'Documentos', active: true },
+                { icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', label: 'Configurações', active: false },
+            ];
+            return menus.map(m => `
+                <button style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: ${m.active ? '#FEF2F2' : 'transparent'}; border: none; border-left: ${m.active ? '3px solid #E60012' : '3px solid transparent'}; color: ${m.active ? '#E60012' : '#444'}; font-size: 13px; font-weight: ${m.active ? '600' : '500'}; cursor: pointer; transition: all 0.15s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background='${m.active ? '#FEF2F2' : 'transparent'}'">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: ${m.active ? '#E60012' : '#888'};"><path d="${m.icon}"></path></svg>
+                    ${m.label}
+                </button>
+            `).join('');
         }
 
         // ========== RENDERIZAÇÃO TELA (PRINT STYLE) ==========
@@ -1190,48 +1378,162 @@ Exemplo:
             switch (tipo) {
                 case 'pendencia':
                     return `
-        <!-- Alert -->
-        <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 flex items-start gap-3">
-            <svg class="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+        <!-- ALERTA PRINCIPAL -->
+        <div class="bg-red-50 border border-red-200 rounded-lg p-5 mb-6 flex items-start gap-3">
+            <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+            </div>
             <div>
-                <p class="text-sm font-medium text-red-800">Atenção: Cadastro desatualizado</p>
-                <p class="text-sm text-red-700 mt-1">Sua empresa possui dados cadastrais pendentes de atualização há mais de 180 dias. Conforme normas do Banco Central (Resolução CMN 4.967), a atualização é obrigatória para manutenção da conta ativa.</p>
+                <p class="text-base font-semibold text-red-800">⚠ Cadastro desatualizado — Ação necessária</p>
+                <p class="text-sm text-red-700 mt-1">Identificamos que o cadastro da empresa <strong>${dados.razaoSocial}</strong> (CNPJ ${dados.cnpj}) está desatualizado há mais de 180 dias. Conforme <strong>Resolução CMN nº 4.967/2021</strong> e <strong>Circular BCB nº 3.978/2020</strong>, a atualização periódica é obrigatória para manutenção da conta ativa e acesso a todos os serviços do Bradesco Net Empresa.</p>
             </div>
         </div>
 
-        <!-- Dados Empresa -->
+        <!-- DADOS DA EMPRESA -->
         <div class="mb-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>Dados da Empresa</h2>
             <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
                 <div class="grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-gray-200">
                     <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Razão Social</label><p class="font-medium text-gray-900">${dados.razaoSocial}</p></div>
-                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Nome Fantasia</label><p class="font-medium text-gray-900">${dados.nomeFantasia || '-'}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Nome Fantasia</label><p class="font-medium text-gray-900">${dados.nomeFantasia || 'Não informado'}</p></div>
                     <div class="p-4"><label class="text-xs font-medium text-gray-500 block">CNPJ</label><p class="font-mono font-medium text-gray-900">${dados.cnpj}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Situação Cadastral</label><p class="font-medium text-gray-900"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">PENDENTE</span></p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Segmento</label><p class="font-medium text-gray-900">${dados.segmento}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Capital Social</label><p class="font-medium text-gray-900">${formatBRL(dados.capital || 0)}</p></div>
                     <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Inscrição Estadual</label><p class="font-medium text-gray-900">${dados.inscricaoEstadual || 'ISENTO'}</p></div>
-                    <div class="p-4 md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Inscrição Municipal</label><p class="font-medium text-gray-900">${dados.inscricaoMunicipal || '-'}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Inscrição Municipal</label><p class="font-medium text-gray-900">${dados.inscricaoMunicipal || 'Não informado'}</p></div>
+                    <div class="p-4 md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Endereço</label><p class="font-medium text-gray-900">${[dados.endLogradouro, dados.endBairro, dados.endCidade, dados.endCep].filter(Boolean).join(' - ') || 'Não informado'}</p></div>
                 </div>
             </div>
         </div>
 
-        <!-- Sócio -->
+        <!-- QUADRO SOCIETÁRIO -->
         <div class="mb-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>Responsável Legal</h2>
-            <div class="bg-white border border-gray-200 rounded-lg p-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div><label class="text-xs font-medium text-gray-500 block">CPF</label><p class="font-mono font-medium text-gray-900">${dados.socioCpf}</p></div>
-                    <div class="md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Nome Completo</label><p class="font-medium text-gray-900">${dados.socioNome}</p></div>
-                    <div><label class="text-xs font-medium text-gray-500 block">Cargo</label><p class="font-medium text-gray-900">${dados.socioCargo}</p></div>
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>Quadro Societário / Responsáveis</h2>
+            <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 divide-x divide-y divide-gray-200">
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Sócio Principal</label><p class="font-medium text-gray-900">${dados.socioNome}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">CPF</label><p class="font-mono font-medium text-gray-900">${dados.socioCpf}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Cargo / Função</label><p class="font-medium text-gray-900">${dados.socioCargo}</p></div>
+                    <div class="p-4 md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Telefone</label><p class="font-medium text-gray-900">${dados.socioTelefone || 'Não informado'}</p></div>
+                    <div class="p-4 md:col-span-1"><label class="text-xs font-medium text-gray-500 block">E-mail</label><p class="font-medium text-gray-900">${dados.socioEmail || 'Não informado'}</p></div>
+                </div>
+                ${dados.socios && dados.socios.length > 1 ? `
+                <div class="border-t border-gray-200 p-4">
+                    <p class="text-xs font-medium text-gray-500 mb-2">Outros Sócios</p>
+                    ${dados.socios.slice(1).map((s, i) => `
+                        <div class="py-1 border-b border-gray-100 last:border-0 flex items-center gap-2">
+                            <span class="w-6 h-6 bg-gray-100 rounded-full flex items-center justify-center text-xs font-medium text-gray-600">${i+2}</span>
+                            <span class="font-medium text-gray-900">${s.nome}</span>
+                            <span class="text-xs text-gray-500 font-mono">${s.cpf || ''}</span>
+                            <span class="text-xs text-gray-500">${s.cargo || ''}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+            </div>
+        </div>
+
+        <!-- PRAZO E CONSEQUÊNCIAS -->
+        <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-amber-800">Prazo para regularização: <strong>${calc.prazo}</strong> (30 dias corridos)</p>
+                    <p class="text-xs text-amber-700 mt-1">Contado a partir de ${formatDate(new Date())}</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg p-3 border border-amber-200">
+                <p class="text-xs font-medium text-amber-800 mb-2">⚠ Consequências da não regularização:</p>
+                <ul class="text-xs text-amber-700 space-y-1 list-disc list-inside">
+                    <li>Bloqueio de TED, PIX, pagamento de boletos e tributos</li>
+                    <li>Suspensão de cheque especial e limites de crédito</li>
+                    <li>Impedimento de novas contratações de produtos</li>
+                    <li>Encerramento da conta por iniciativa do Banco (após 60 dias adicionais)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- DOCUMENTOS NECESSÁRIOS -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Documentos Necessários para Atualização</h2>
+            <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-gray-200">
+                    <div class="p-4 bg-red-50 border-r border-gray-200">
+                        <p class="text-xs font-semibold text-red-800 mb-3">📄 Empresa (obrigatórios)</p>
+                        <ul class="text-xs text-gray-700 space-y-1 list-disc list-inside">
+                            <li>Contrato Social consolidado ou última alteração</li>
+                            <li>Cartão CNPJ (comprovante da Receita Federal)</li>
+                            <li>Comprovante de endereço da empresa (últimos 90 dias)</li>
+                            <li>Última declaração de IRPJ ou DASN-SIMEI</li>
+                        </ul>
+                    </div>
+                    <div class="p-4 bg-blue-50">
+                        <p class="text-xs font-semibold text-blue-800 mb-3">👤 Sócios / Representantes (cada um)</p>
+                        <ul class="text-xs text-gray-700 space-y-1 list-disc list-inside">
+                            <li>RG e CPF (ou CNH) — frente e verso</li>
+                            <li>Comprovante de endereço residencial (últimos 90 dias)</li>
+                            <li>Última declaração de IRPF (com recibo de entrega)</li>
+                            <li>Certidão de casamento/união estável (se houver)</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Prazo -->
-        <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-            <div class="flex items-center gap-2 mb-2">
-                <svg class="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                <span class="text-sm font-medium text-amber-800">Prazo para regularização: <strong>${calc.prazo}</strong> (30 dias corridos)</span>
+        <!-- PASSO A PASSO -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Como Regularizar (Passo a Passo)</h2>
+            <div class="space-y-3">
+                ${[
+                    {step: 1, title: 'Acesse o Bradesco Net Empresa', desc: 'Use seu certificado digital (e-CNPJ A1/A3) ou usuário/senha de administrador', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'},
+                    {step: 2, title: 'Menu: Cadastros → Atualização Cadastral → Pessoa Jurídica', desc: 'Localize no menu lateral ou use a busca no topo', icon: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'},
+                    {step: 3, title: 'Confira e atualize os dados', desc: 'Endereços, telefones, e-mails, quadro societário, capital social', icon: 'M11 4a2 2 0 1 1 4 0v1a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4z'},
+                    {step: 4, title: 'Anexe os documentos digitalizados', desc: 'PDF, JPG ou PNG — máx. 5 MB por arquivo — use o app Bradesco para escanear', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'},
+                    {step: 5, title: 'Assine digitalmente e envie', desc: 'Certificado digital do sócio administrador — validação automática', icon: 'M5 13l4 4L19 7'},
+                ].map(s => `
+                    <div class="flex items-start gap-3 p-4 bg-white border border-gray-200 rounded-lg">
+                        <div class="w-10 h-10 bg-red-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="${s.icon}"></path></svg>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-900">${s.step}. ${s.title}</p>
+                            <p class="text-xs text-gray-500 mt-0.5">${s.desc}</p>
+                        </div>
+                    </div>
+                `).join('')}
             </div>
-            <p class="text-sm text-amber-700">Caso a atualização não seja realizada no prazo, a conta poderá ter movimentações restritas conforme Resolução CMN nº 4.967/2021.</p>
+        </div>
+
+        <!-- CONTATO E SUPORTE -->
+        <div class="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+            <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2"><svg class="w-4 h-4 bradesco-red" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>Precisa de Ajuda?</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                <div class="p-3 bg-white rounded-lg border border-gray-200">
+                    <p class="font-medium text-gray-900 mb-1">📞 Central Bradesco Empresas</p>
+                    <p class="text-gray-600">4002 0022 (capitais) • 0800 570 0022 (demais)</p>
+                    <p class="text-xs text-gray-500 mt-1">Seg a Sex: 8h às 22h • Sáb: 9h às 15h</p>
+                </div>
+                <div class="p-3 bg-white rounded-lg border border-gray-200">
+                    <p class="font-medium text-gray-900 mb-1">💬 Chat no App / Net Empresa</p>
+                    <p class="text-gray-600">Atendimento digital 24h</p>
+                    <p class="text-xs text-gray-500 mt-1">Acesse pelo menu "Ajuda" no canto superior</p>
+                </div>
+                <div class="p-3 bg-white rounded-lg border border-gray-200">
+                    <p class="font-medium text-gray-900 mb-1">🏦 Sua Agência</p>
+                    <p class="text-gray-600">Ag. ${dados.agencia || '1234'} • C/C ${dados.conta || '567890'}-${dados.dv || '1'}</p>
+                    <p class="text-xs text-gray-500 mt-1">Gerente: procure no app "Meu Gerente"</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- REFERÊNCIAS LEGAIS -->
+        <div class="text-xs text-gray-500 border-t border-gray-200 pt-4">
+            <p class="mb-1"><strong>Base legal:</strong> Resolução CMN nº 4.967/2021 • Circular BCB nº 3.978/2020 • Lei nº 9.613/98 (Prevenção à Lavagem de Dinheiro)</p>
+            <p class="mb-1"><strong>Política interna:</strong> Bradesco — Política de Conheça Seu Cliente (KYC) e Atualização Cadastral Periódica</p>
+            <p>Esta simulação tem caráter informativo. A regularização efetiva depende de análise documental pelo Bradesco.</p>
         </div>`;
 
                 case 'pronampe':
