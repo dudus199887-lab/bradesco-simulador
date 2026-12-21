@@ -1358,10 +1358,10 @@ Exemplo:
             fctx.drawImage(src, 0, 0);
 
             // Retângulo da tela dentro do frame capturado (px de captura)
-            // Esquerda/topo: margem 6 + padding 42/48 + borda 6 = 54
+            // Esquerda/direita: margem 6 + padding lateral 34 + borda 6 = 46 | Topo: 48 + 6 = 54
             // Inferior: suporte 52 abaixo do monitor + padding inferior 54 + borda 6 = 112
             const pxPerCss = W / 1300;
-            const sxl = 54 * pxPerCss, sxr = W - 54 * pxPerCss;
+            const sxl = 46 * pxPerCss, sxr = W - 46 * pxPerCss;
             const syt = 54 * pxPerCss, syb = H - 112 * pxPerCss;
             const sw = sxr - sxl, sh = syb - syt;
 
@@ -1494,8 +1494,7 @@ Exemplo:
             const fit = (outW * 0.985) / W;
             const dwM = W * fit, dhM = H * fit;
             const panelCx = outW / 2;
-            const visibleBaseTip = 10 * cssToSrc * fit;
-            const panelBottom = outH - visibleBaseTip + 28 * cssToSrc * fit;
+            const panelBottom = outH + 48 * cssToSrc * fit;
             const panelCy = panelBottom - dhM / 2;
             const panelX = panelCx - dwM / 2, panelY = panelCy - dhM / 2;
 
@@ -1765,12 +1764,12 @@ Exemplo:
             const html = `
 <div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
   <!-- Painel do monitor LG: moldura preta fosca com aro inferior e pezinho -->
-  <div style="position: relative; margin: 0 6px; border-radius: 16px 16px 12px 12px; background: #000000; padding: 48px 42px 54px; box-shadow: 0 0 0 1px #000000, 0 12px 30px rgba(0,0,0,0.55); z-index: 2;">
+  <div style="position: relative; margin: 0 6px; border-radius: 16px 16px 12px 12px; background: #000000; padding: 48px 34px 54px; box-shadow: 0 0 0 1px #000000, 0 12px 30px rgba(0,0,0,0.55); z-index: 2;">
     <!-- Moldura toda preta, sem brilho/reflexo colorido -->
     <div style="position: absolute; inset: 0; border-radius: 16px 16px 12px 12px; border: 1px solid #000000; pointer-events: none;"></div>
     <!-- Câmera frontal central discreta no topo (preta, como na foto de referência) -->
-    <div style="position: absolute; top: 14px; left: 50%; margin-left: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #2b3038 0%, #050607 55%, #000000 100%); box-shadow: 0 0 0 2px #000000, inset 0 0 0 1px rgba(255,255,255,0.05); z-index: 4;">
-      <div style="position: absolute; top: 4px; left: 5px; width: 2px; height: 2px; border-radius: 50%; background: rgba(255,255,255,0.28);"></div>
+    <div style="position: absolute; top: 15px; left: 50%; margin-left: -10px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #2b3038 0%, #050607 55%, #000000 100%); box-shadow: 0 0 0 2px #000000, inset 0 0 0 1px rgba(255,255,255,0.05); z-index: 4;">
+      <div style="position: absolute; top: 5px; left: 6px; width: 2px; height: 2px; border-radius: 50%; background: rgba(255,255,255,0.28);"></div>
     </div>
     <!-- Logo LG oficial (símbolo vermelho + LG prata), centralizada no aro preto inferior -->
     <div style="position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); line-height: 0; z-index: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));">
