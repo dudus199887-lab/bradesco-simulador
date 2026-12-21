@@ -1188,17 +1188,17 @@ Exemplo:
             };
 
             ctx.save();
-            ctx.filter = 'blur(26px)';
-            // Janela clara à esquerda (luz do dia entrando)
-            softBlob(outW * 0.035, outH * 0.16, outW * 0.20, 'rgba(255,255,255,1)', 0.95);
-            // Faixa de luz/shelf azulada à direita
-            softBlob(outW * 0.975, outH * 0.22, outW * 0.19, 'rgba(116,146,186,1)', 0.70);
-            // Objeto quente (madeira/prateleira) no canto inferior esquerdo
-            softBlob(outW * 0.025, outH * 0.70, outW * 0.14, 'rgba(188,148,104,1)', 0.55);
-            // Planta/objeto verde discreto à direita
-            softBlob(outW * 0.985, outH * 0.62, outW * 0.12, 'rgba(112,142,104,1)', 0.38);
-            // Bokeh de luz no topo direito
-            softBlob(outW * 0.90, outH * 0.06, outW * 0.10, 'rgba(255,248,236,1)', 0.65);
+            ctx.filter = 'blur(24px)';
+            // Parede clara/Janela à esquerda (luz do dia entrando)
+            softBlob(outW * 0.02, outH * 0.10, outW * 0.17, 'rgba(255,255,255,1)', 1.0);
+            // Objeto escuro discreto no meio da lateral esquerda
+            softBlob(outW * 0.012, outH * 0.42, outW * 0.10, 'rgba(72,66,60,1)', 0.55);
+            // Parede bege aquecida à direita
+            softBlob(outW * 0.985, outH * 0.28, outW * 0.16, 'rgba(176,152,134,1)', 0.70);
+            // Objeto quente (mesa/cadeira) no canto inferior esquerdo
+            softBlob(outW * 0.025, outH * 0.72, outW * 0.12, 'rgba(190,150,108,1)', 0.55);
+            // Objeto verde discreto à direita
+            softBlob(outW * 0.985, outH * 0.64, outW * 0.10, 'rgba(112,142,104,1)', 0.32);
             ctx.restore();
 
             // Mesa de madeira clara na parte inferior + sombra/reflexo
@@ -1214,8 +1214,7 @@ Exemplo:
             softBlob(outW * 0.5, outH * 0.985, outW * 0.40, 'rgba(255,235,205,1)', 0.20);
             ctx.restore();
 
-            // ---- Perspectiva (topo mais estreito) + leve inclinação ----
-            // Base opaca atrás do monitor: evita artefatos nos cantos arredondados
+            // ---- Base opaca + reflexos reais sobre o vidro da tela (antes da perspectiva) ----
             const flat = document.createElement('canvas');
             flat.width = W; flat.height = H;
             const fctx = flat.getContext('2d');
@@ -1223,6 +1222,115 @@ Exemplo:
             fctx.fillRect(0, 0, W, H);
             fctx.drawImage(src, 0, 0);
 
+            // Retângulo da tela dentro do frame capturado (px de captura)
+            const pxPerCss = W / 1300;
+            const sxl = 55 * pxPerCss, sxr = W - 55 * pxPerCss;
+            const syt = 55 * pxPerCss, syb = H - 47 * pxPerCss;
+            const sw = sxr - sxl, sh = syb - syt;
+
+            fctx.save();
+            fctx.beginPath();
+            fctx.rect(sxl, syt, sw, sh);
+            fctx.clip();
+
+            // 1) Clarão geral no topo (luz da sala refletida no vidro)
+            fctx.save();
+            fctx.globalCompositeOperation = 'screen';
+            const topGlow = fctx.createLinearGradient(0, syt, 0, syt + sh * 0.55);
+            topGlow.addColorStop(0, 'rgba(140,165,205,0.20)');
+            topGlow.addColorStop(0.5, 'rgba(110,140,185,0.08)');
+            topGlow.addColorStop(1, 'rgba(110,140,185,0)');
+            fctx.fillStyle = topGlow;
+            fctx.fillRect(sxl, syt, sw, sh * 0.55);
+            fctx.restore();
+
+            // 2) Janela/luz do dia refletida à esquerda (faixas verticais)
+            fctx.save();
+            fctx.globalCompositeOperation = 'screen';
+            fctx.filter = 'blur(' + Math.round(sw * 0.013) + 'px)';
+            const gradL = fctx.createLinearGradient(sxl, syt, sxl + sw * 0.45, syt + sh * 0.55);
+            gradL.addColorStop(0, 'rgba(150,178,220,0.34)');
+            gradL.addColorStop(0.5, 'rgba(115,148,198,0.20)');
+            gradL.addColorStop(1, 'rgba(60,95,145,0)');
+            fctx.fillStyle = gradL;
+            fctx.fillRect(sxl - sw * 0.02, syt - sh * 0.02, sw * 0.45, sh * 0.60);
+            fctx.fillStyle = 'rgba(150,182,226,0.24)';
+            fctx.fillRect(sxl + sw * 0.012, syt + sh * 0.01, sw * 0.155, sh * 0.42);
+            fctx.fillStyle = 'rgba(128,165,215,0.16)';
+            fctx.fillRect(sxl + sw * 0.195, syt + sh * 0.02, sw * 0.11, sh * 0.36);
+            fctx.fillStyle = 'rgba(108,150,205,0.11)';
+            fctx.fillRect(sxl + sw * 0.33, syt + sh * 0.03, sw * 0.075, sh * 0.28);
+            fctx.restore();
+
+            // 3) Janela / ambiente claro refletido à direita (com montante escuro)
+            fctx.save();
+            fctx.globalCompositeOperation = 'screen';
+            fctx.filter = 'blur(' + Math.round(sw * 0.017) + 'px)';
+            fctx.fillStyle = 'rgba(158,180,170,0.20)';
+            fctx.fillRect(sxl + sw * 0.665, syt + sh * 0.05, sw * 0.19, sh * 0.42);
+            fctx.fillStyle = 'rgba(140,168,185,0.15)';
+            fctx.fillRect(sxl + sw * 0.895, syt + sh * 0.08, sw * 0.11, sh * 0.38);
+            fctx.restore();
+            fctx.save();
+            fctx.filter = 'blur(' + Math.round(sw * 0.009) + 'px)';
+            fctx.fillStyle = 'rgba(2,8,16,0.42)';
+            fctx.fillRect(sxl + sw * 0.866, syt + sh * 0.04, sw * 0.024, sh * 0.48);
+            fctx.fillRect(sxl + sw * 0.64, syt + sh * 0.305, sw * 0.36, sh * 0.018);
+            fctx.restore();
+
+            // 4) Silhueta de quem fotografa (cabeça, tronco, braço) — bloqueia a luz refletida
+            fctx.save();
+            fctx.fillStyle = 'rgba(0,3,8,0.42)';
+            fctx.filter = 'blur(' + Math.round(sw * 0.02) + 'px)';
+            fctx.beginPath();
+            fctx.ellipse(sxl + sw * 0.385, syt + sh * 0.74, sw * 0.175, sh * 0.42, 0, 0, Math.PI * 2);
+            fctx.fill();
+            fctx.beginPath();
+            fctx.ellipse(sxl + sw * 0.355, syt + sh * 0.25, sw * 0.102, sh * 0.13, 0, 0, Math.PI * 2);
+            fctx.fill();
+            fctx.save();
+            fctx.translate(sxl + sw * 0.465, syt + sh * 0.55);
+            fctx.rotate(-0.35);
+            fctx.beginPath();
+            fctx.ellipse(0, 0, sw * 0.052, sh * 0.24, 0, 0, Math.PI * 2);
+            fctx.fill();
+            fctx.restore();
+            fctx.restore();
+
+            // 5) Celular na mão (reflexo mais nítido, na altura do peito)
+            fctx.save();
+            fctx.fillStyle = 'rgba(0,2,6,0.66)';
+            fctx.filter = 'blur(' + Math.round(sw * 0.0055) + 'px)';
+            fctx.translate(sxl + sw * 0.495, syt + sh * 0.50);
+            fctx.rotate(-0.10);
+            const pw = sw * 0.078, ph = sh * 0.29;
+            fctx.beginPath();
+            if (fctx.roundRect) fctx.roundRect(-pw / 2, -ph / 2, pw, ph, sw * 0.018);
+            else fctx.rect(-pw / 2, -ph / 2, pw, ph);
+            fctx.fill();
+            fctx.restore();
+
+            // 6) Clarão diagonal da luz do teto (risco branco no topo)
+            fctx.save();
+            fctx.globalCompositeOperation = 'screen';
+            fctx.translate(sxl + sw * 0.655, syt + sh * 0.085);
+            fctx.rotate(0.78);
+            fctx.filter = 'blur(' + Math.round(sw * 0.006) + 'px)';
+            const slashH = sh * 0.14, slashW = sw * 0.016;
+            const sg = fctx.createLinearGradient(0, -slashH, 0, slashH);
+            sg.addColorStop(0, 'rgba(240,248,255,0)');
+            sg.addColorStop(0.28, 'rgba(240,248,255,0.80)');
+            sg.addColorStop(0.55, 'rgba(228,240,255,0.65)');
+            sg.addColorStop(1, 'rgba(240,248,255,0)');
+            fctx.fillStyle = sg;
+            fctx.beginPath();
+            fctx.ellipse(0, 0, slashW * 0.55, slashH, 0, 0, Math.PI * 2);
+            fctx.fill();
+            fctx.restore();
+
+            fctx.restore(); // fim do clip da tela
+
+            // ---- Perspectiva (topo mais estreito) + leve inclinação ----
             const warped = document.createElement('canvas');
             warped.width = W; warped.height = H;
             const wctx = warped.getContext('2d');
@@ -1247,55 +1355,6 @@ Exemplo:
             ctx.shadowOffsetX = W * 0.006;
             ctx.shadowOffsetY = H * 0.016;
             ctx.drawImage(warped, -dwM / 2, -dhM / 2, dwM, dhM);
-            ctx.restore();
-
-            // ---- Reflexo da pessoa/celular fotografando a tela (bem suave, no vazio central) ----
-            ctx.save();
-            ctx.filter = 'blur(34px)';
-            ctx.globalAlpha = 0.20;
-            ctx.fillStyle = '#000000';
-            // corpo
-            ctx.beginPath();
-            ctx.ellipse(outW * 0.505, outH * 0.66, outW * 0.075, outH * 0.24, 0, 0, Math.PI * 2);
-            ctx.fill();
-            // cabeça
-            ctx.beginPath();
-            ctx.ellipse(outW * 0.505, outH * 0.38, outW * 0.028, outH * 0.068, 0, 0, Math.PI * 2);
-            ctx.fill();
-            // celular
-            ctx.save();
-            ctx.translate(outW * 0.505, outH * 0.57);
-            ctx.rotate(0.07);
-            ctx.fillRect(-outW * 0.019, -outH * 0.095, outW * 0.038, outH * 0.20);
-            ctx.restore();
-            ctx.restore();
-
-            // ---- Clarão diagonal (luz de janela refletida no canto superior da tela) ----
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
-            ctx.filter = 'blur(16px)';
-            ctx.translate(outW * 0.635, outH * 0.115);
-            ctx.rotate(0.62);
-            const streak = ctx.createLinearGradient(0, -outH * 0.11, 0, outH * 0.11);
-            streak.addColorStop(0, 'rgba(220,235,255,0)');
-            streak.addColorStop(0.45, 'rgba(220,235,255,0.55)');
-            streak.addColorStop(0.55, 'rgba(220,235,255,0.45)');
-            streak.addColorStop(1, 'rgba(220,235,255,0)');
-            ctx.fillStyle = streak;
-            ctx.fillRect(-outW * 0.014, -outH * 0.11, outW * 0.028, outH * 0.22);
-            ctx.restore();
-
-            // ---- Reflexo diagonal suave do ambiente sobre o vidro da tela ----
-            ctx.save();
-            ctx.globalCompositeOperation = 'screen';
-            const glare = ctx.createLinearGradient(outW * 0.12, 0, outW * 0.62, outH * 0.72);
-            glare.addColorStop(0, 'rgba(210,225,255,0.14)');
-            glare.addColorStop(0.22, 'rgba(190,210,245,0.05)');
-            glare.addColorStop(0.45, 'rgba(0,0,0,0)');
-            glare.addColorStop(0.78, 'rgba(160,190,240,0.03)');
-            glare.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = glare;
-            ctx.fillRect(padX * 0.55, padTop * 0.55, outW - padX * 1.1, outH - padTop - padBottom * 0.55);
             ctx.restore();
 
             // ---- Bloom (luz da tela vazando como em foto) ----
@@ -1494,87 +1553,85 @@ Exemplo:
                 }];
             }
             const sociosHtml = sociosPrint.map(s => `
-                <div style="display: grid; grid-template-columns: 46px 215px 1fr 185px 150px; column-gap: 14px; align-items: start;">
-                    <div style="text-align: center;">${s.n}</div>
-                    <div>${esc(s.cargo)}</div>
-                    <div>${esc(s.nome)}</div>
+                <div style="display: grid; grid-template-columns: 64px 268px 306px 248px 1fr; align-items: start;">
+                    <div style="padding-left: 5px;">${s.n}</div>
+                    <div style="overflow-wrap: break-word;">${esc(s.cargo)}</div>
+                    <div style="overflow-wrap: break-word;">${esc(s.nome)}</div>
                     <div style="white-space: nowrap;">${esc(s.cpf)}</div>
                     <div style="white-space: nowrap;">${esc(s.contato)}</div>
                 </div>`).join('');
 
-            const dash = 'border-top: 1px dashed #6b8cc7; margin: 8px 0;';
+            const dash = 'border-top: 1px dashed #7a98bf; margin: 8px 0 9px;';
 
             const html = `
-<div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0 0 4px; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
+<div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
   <!-- Painel do notebook: moldura preta fosca (proporções da foto base) -->
-  <div style="position: relative; margin: 0 6px; border-radius: 14px 14px 26px 26px; background: linear-gradient(180deg, #202226 0%, #141518 9%, #101113 46%, #0c0d0f 88%, #131416 100%); padding: 50px 44px 46px; box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.16), inset 1px 0 0 rgba(255,255,255,0.045), inset -1px 0 0 rgba(255,255,255,0.05), inset 0 -1.5px 0 rgba(0,0,0,0.85), inset 0 0 0 1px rgba(0,0,0,0.6), 0 22px 40px rgba(0,0,0,0.42);">
+  <div style="position: relative; margin: 0 6px; border-radius: 12px 12px 26px 26px; background: #08080a; padding: 50px 44px 42px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 22px 40px rgba(0,0,0,0.42);">
     <!-- Webcam central (aro escuro + lente) -->
-    <div style="position: absolute; top: 15px; left: 50%; margin-left: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #35424f 0%, #0a0e14 46%, #000000 100%); box-shadow: 0 0 0 3px #1d2024, 0 0 0 5px #0d0e10, inset 0 0 0 1px rgba(0,0,0,0.8);"></div>
+    <div style="position: absolute; top: 15px; left: 50%; margin-left: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #33404e 0%, #090d13 46%, #000000 100%); box-shadow: 0 0 0 3px #1a1d21, 0 0 0 5px #0b0c0e, inset 0 0 0 1px rgba(0,0,0,0.8);"></div>
     <!-- Microfones/sensores à esquerda da câmera (como na foto) -->
     <div style="position: absolute; top: 26px; left: calc(50% - 82px); width: 4px; height: 4px; border-radius: 50%; background: #060708; box-shadow: 0 0 0 1px #24272c;"></div>
     <div style="position: absolute; top: 26px; left: calc(50% - 64px); width: 3px; height: 3px; border-radius: 50%; background: #060708; box-shadow: 0 0 0 1px #22252a;"></div>
-    <!-- Brilho suave na borda superior do painel -->
-    <div style="position: absolute; top: 0; left: 18px; right: 18px; height: 40px; border-radius: 14px 14px 0 0; background: linear-gradient(180deg, rgba(150,170,200,0.10) 0%, rgba(150,170,200,0) 100%); pointer-events: none;"></div>
     <!-- Tela do notebook -->
-    <div style="position: relative; border-radius: 4px; overflow: hidden; background: radial-gradient(ellipse at 15% -5%, #1d4478 0%, #0e2a54 30%, #081c3f 58%, #05132e 100%); border: 5px solid #030405; box-shadow: 0 0 0 1px #000000, inset 0 0 0 1px rgba(80,120,200,0.10), 0 1px 0 rgba(255,255,255,0.05);">
+    <div style="position: relative; border-radius: 4px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #081a31 0%, #041226 38%, #020d1d 72%, #010914 100%); border: 5px solid #030405; box-shadow: 0 0 0 1px #000000, inset 0 0 0 1px rgba(70,110,190,0.10), 0 1px 0 rgba(255,255,255,0.05);">
 
     <!-- BARRA SUPERIOR -->
-    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #18376a 0%, #24498a 55%, #1a3a6e 100%); padding: 11px 24px; border-bottom: 1px solid #e0383c; box-shadow: 0 1px 6px rgba(224,56,60,0.45);">
-      <div style="display: flex; align-items: center; gap: 14px;">
-        ${bradescoIconSVG(40, '#ffffff', '#E60012', 4.5)}
-        <span style="font-size: 21px; font-weight: 500; color: #ffffff; letter-spacing: 0.3px;">Bradesco Net Empresa</span>
+    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #223c6e 0%, #1d3461 50%, #152949 100%); padding: 6px 126px 6px 22px; border-bottom: 1.5px solid #d23a45; box-shadow: 0 1px 5px rgba(210,58,69,0.35);">
+      <div style="display: flex; align-items: center; gap: 15px;">
+        ${bradescoIconSVG(46, '#ffffff', '#e0192a', 8)}
+        <span style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; font-size: 23px; font-weight: 500; color: #eaf4ff; letter-spacing: 0.2px;">Bradesco Net Empresa</span>
       </div>
-      <div style="font-size: 16px; font-weight: 500; color: #ffffff; letter-spacing: 0.4px;">${dataHora}</div>
+      <div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; font-size: 17px; font-weight: 500; color: #e8f2ff; letter-spacing: 0.3px;">${dataHora}</div>
     </div>
 
     <!-- CORPO TERMINAL -->
-    <div style="padding: 17px 28px 14px; font-family: 'Roboto Mono', 'Courier New', monospace; font-size: 15px; line-height: 1.56; color: #9fd3f8; letter-spacing: 0.5px; text-shadow: 0 0 4px rgba(120,190,255,0.35);">
+    <div style="padding: 14px 63px 12px 71px; font-family: 'Nimbus Mono PS', 'Courier New', 'Courier 10 Pitch', Courier, monospace; font-weight: 700; font-size: 17.5px; line-height: 24px; color: #cfe3ee; letter-spacing: 0; text-shadow: 0 0 3px rgba(130,190,255,0.25);">
 
-      <div>MATRICULA:&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#e4f4ff;">${matricula}</span></div>
+      <div>MATRICULA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${matricula}</span></div>
       <div style="display:flex; justify-content:space-between;"><span>#CONFIDENCIAL</span><span>#SISTEMA INTERNO</span></div>
       <div style="${dash}"></div>
 
-      <div style="display:grid; grid-template-columns: 190px 230px 1fr 120px; column-gap: 10px;">
-        <div>AG:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(agencia)}</span></div>
-        <div>PRODUTO:&nbsp;&nbsp;<span style="color:#e4f4ff;">251</span></div>
-        <div>CONTA:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(conta)}</span></div>
-        <div>PAG:&nbsp;&nbsp;<span style="color:#e4f4ff;">001</span></div>
+      <div style="display:grid; grid-template-columns: 302px 282px 273px 1fr;">
+        <div>AG:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(agencia)}</span></div>
+        <div>PRODUTO:&nbsp;&nbsp;<span style="color:#b9ecfb;">251</span></div>
+        <div>CONTA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(conta)}</span></div>
+        <div>PAG:&nbsp;&nbsp;<span style="color:#b9ecfb;">001</span></div>
       </div>
-      <div style="display:flex; justify-content:space-between;">
-        <div>NOME:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(dados.razaoSocial || '')}</span></div>
-        <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(dados.cnpj || '')}</span></div>
+      <div style="display:flex; justify-content:space-between; gap:24px;">
+        <div style="white-space:nowrap;">NOME:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.razaoSocial || '')}</span></div>
+        <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.cnpj || '')}</span></div>
       </div>
 
       <div style="height: 10px;"></div>
 
-      <div style="display:grid; grid-template-columns: 1fr 1fr; column-gap: 20px;">
+      <div style="display:grid; grid-template-columns: 604px 1fr;">
         <div>
-          <div>ENDERECO:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(endereco)}</span></div>
-          <div>CEP:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(cep)}</span></div>
-          <div>UF:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(uf || '*****')}</span></div>
+          <div>ENDERECO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(endereco)}</span></div>
+          <div>CEP:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cep)}</span></div>
+          <div>UF:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(uf || '*****')}</span></div>
+          <div>SITUACAO:&nbsp;&nbsp;<span style="color:#b9ecfb;">INATIVA</span></div>
+          <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#e4646e;">PENDENTE</span></div>
+          <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#e4646e;">INATIVO</span></div>
+          <div>USUARIO:&nbsp;&nbsp;<span style="color:#b9ecfb;">[N/D]</span></div>
         </div>
         <div>
-          <div>BAIRRO:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(bairro)}</span></div>
-          <div>CIDADE:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(cidade || '*****')}</span></div>
+          <div>BAIRRO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(bairro)}</span></div>
+          <div>&nbsp;</div>
+          <div>CIDADE:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cidade || '*****')}</span></div>
         </div>
       </div>
 
-      <div style="margin-top: 8px;">SITUACAO:&nbsp;&nbsp;<span style="color:#e4f4ff;">INATIVA</span></div>
-      <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">PENDENTE</span></div>
-      <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">INATIVO</span></div>
-      <div>USUARIO:&nbsp;&nbsp;<span style="color:#e4f4ff;">[N/D]</span></div>
+      <div style="height: 14px;"></div>
+
+      <div>CELULAR:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(celular)}</span></div>
+      <div>EMAIL:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(email)}</span></div>
 
       <div style="height: 10px;"></div>
 
-      <div>CELULAR:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(celular)}</span></div>
-      <div>EMAIL:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(email)}</span></div>
+      <div>DATA ULTIMA ATUALIZAÇÃO:&nbsp;&nbsp;<span style="color:#e4646e;">${dataUltimaAtualizacao}</span></div>
 
-      <div style="height: 10px;"></div>
-
-      <div>DATA ULTIMA ATUALIZACAO:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">${dataUltimaAtualizacao}</span></div>
-
-      <div style="display:grid; grid-template-columns: 46px 215px 1fr 185px 150px; column-gap: 14px; margin-top: 6px;">
-        <div style="text-align:center;">N</div>
+      <div style="display:grid; grid-template-columns: 64px 268px 306px 248px 1fr;">
+        <div style="padding-left:5px;">N</div>
         <div>CARGO</div>
         <div>NOME</div>
         <div>CPF</div>
@@ -1585,20 +1642,19 @@ Exemplo:
       <div style="${dash}"></div>
       <div>CONS EFETUADA&nbsp;&nbsp;_</div>
       <div style="${dash}"></div>
-      <div style="display:flex; justify-content:space-between; color:#dbe8ff;">
-        <span>F01 - AJUDA</span>
-        <span>F03 - RETORNAR</span>
-        <span>F04 - MENU</span>
-        <span>F05 - DETALHE</span>
+      <div style="display:grid; grid-template-columns: 313px 253px 226px 1fr;">
+        <div>F01 - AJUDA</div>
+        <div>F03 - RETORNAR</div>
+        <div>F04 - MENU</div>
+        <div>F05 - DETALHE</div>
       </div>
     </div>
 
     <!-- Reflexo / textura da tela (efeito foto de monitor) -->
-    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.035) 12%, rgba(255,255,255,0) 24%, rgba(255,255,255,0) 100%), radial-gradient(ellipse at 50% -8%, rgba(150,190,255,0.20) 0%, rgba(150,190,255,0) 42%), repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,0.34) 100%);"></div>
+    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.015) 10%, rgba(255,255,255,0) 20%), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.28) 100%);"></div>
     </div>
   </div>
 </div>`;
-
             container.innerHTML = html;
         }
 
