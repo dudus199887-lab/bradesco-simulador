@@ -477,10 +477,30 @@ Exemplo:
             input.value = v;
         }
         function formatCurrency(input) {
-            let v = input.value.replace(/\D/g, '');
-            if (v) input.value = parseInt(v, 10).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const start = (typeof input.selectionStart === 'number') ? input.selectionStart : input.value.length;
+            const digitsBefore = input.value.slice(0, start).replace(/\D/g, '').length;
+            const digits = input.value.replace(/\D/g, '').slice(0, 12);
+            input.value = digits ? Number(digits).toLocaleString('pt-BR') : '';
+            let pos = digitsBefore === 0 ? 0 : input.value.length;
+            if (digitsBefore > 0) {
+                let seen = 0;
+                for (let i = 0; i < input.value.length; i++) {
+                    if (/\d/.test(input.value[i])) { seen++; if (seen >= digitsBefore) { pos = i + 1; break; } }
+                }
+            }
+            try { input.setSelectionRange(pos, pos); } catch (e) { /* sem seleção em alguns navegadores */ }
         }
-        function parseCurrency(str) { if (str === undefined || str === null) return 0; const limpo = String(str).replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.'); return parseFloat(limpo) || 0; }
+        function parseCurrency(str) {
+            if (str === undefined || str === null) return 0;
+            let v = String(str).replace(/R\$\s*/g, '').trim();
+            if (!v) return 0;
+            if (v.includes(',')) {
+                v = v.replace(/\./g, '').replace(',', '.');
+            } else if (/^\d{1,3}(\.\d{3})+$/.test(v)) {
+                v = v.replace(/\./g, '');
+            }
+            return parseFloat(v) || 0;
+        }
         function formatBRL(val) { return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
         function formatDate(date = new Date()) { return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
         function formatDateTime(date = new Date()) { return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
@@ -565,7 +585,7 @@ Exemplo:
             Object.entries({
                 m_razaoSocial: dados.razaoSocial, m_nomeFantasia: dados.nomeFantasia,
                 m_cnpj: dados.cnpj, m_situacao: dados.situacao, m_segmento: dados.segmento,
-                m_capital: dados.capital ? formatBRL(dados.capital) : '', m_ie: dados.inscricaoEstadual,
+                m_capital: dados.capital ? Number(dados.capital).toLocaleString('pt-BR') : '', m_ie: dados.inscricaoEstadual,
                 m_im: dados.inscricaoMunicipal, m_socioNome: dados.socioNome, m_socioCpf: dados.socioCpf,
                 m_socioCargo: dados.socioCargo, m_socioTel: dados.socioTelefone, m_socioEmail: dados.socioEmail,
                 m_endLog: dados.endLogradouro, m_endBairro: dados.endBairro, m_endCidade: dados.endCidade,
@@ -694,12 +714,11 @@ Exemplo:
             
             switch (simulacaoSelecionada) {
                 case 'pronampe':
-                    const maxPronampe = Math.min(capital * 3, 150000);
                     html = `
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div>
-                                <label class="label-field">Valor do Empréstimo (máx: ${formatBRL(maxPronampe)})</label>
-                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(maxPronampe)}" oninput="formatCurrency(this)">
+                                <label class="label-field">Valor do Empréstimo</label>
+                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(capital * 3)}" oninput="formatCurrency(this)">
                             </div>
                             <div>
                                 <label class="label-field">Taxa a.a. % (padrão: 6.0%)</label>
@@ -800,7 +819,7 @@ Exemplo:
             
             switch (tipo) {
                 case 'pronampe':
-                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || Math.min(capital * 3, 150000);
+                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || capital * 3;
                     params.taxa = parseDecimalBR(document.getElementById('p_taxa')?.value, 6.0);
                     params.prazo = parseInt(parseDecimalBR(document.getElementById('p_prazo')?.value, 48)) || 48;
                     params.carencia = parseInt(parseDecimalBR(document.getElementById('p_carencia')?.value, 11)) || 11;
@@ -1062,7 +1081,7 @@ Exemplo:
         <table class="calc-table">
             <thead><tr><th>Parâmetro</th><th class="num">Valor</th></tr></thead>
             <tbody>
-                <tr><td>Valor Solicitado (até 30% do faturamento ou 3x Capital)</td><td class="num">${formatBRL(calc.valorSolicitado)}</td></tr>
+                <tr><td>Valor Solicitado</td><td class="num">${formatBRL(calc.valorSolicitado)}</td></tr>
                 <tr><td>Taxa de Juros (a.a.) - Selic + 6%</td><td class="num">${calc.taxaAno.toFixed(2)}%</td></tr>
                 <tr><td>Prazo Total</td><td class="num">${calc.prazoMeses} meses</td></tr>
                 <tr><td>Carência</td><td class="num">${calc.carenciaMeses} meses</td></tr>
@@ -1146,7 +1165,7 @@ Exemplo:
         <table class="calc-table">
             <thead><tr><th>Parâmetro</th><th class="num">Valor</th></tr></thead>
             <tbody>
-                <tr><td>Valor Disponível para Antecipação (até 3x Capital)</td><td class="num">${formatBRL(calc.valorDisponivel)}</td></tr>
+                <tr><td>Valor Disponível para Antecipação</td><td class="num">${formatBRL(calc.valorDisponivel)}</td></tr>
                 <tr><td>Taxa de Desconto (a.m.)</td><td class="num">${calc.taxaMes.toFixed(2)}%</td></tr>
                 <tr><td>Prazo Médio dos Recebíveis</td><td class="num">${calc.prazoDias} dias</td></tr>
                 <tr><td>Custo do Desconto (taxa × prazo/30)</td><td class="num">${formatBRL(calc.custoTotal)}</td></tr>
