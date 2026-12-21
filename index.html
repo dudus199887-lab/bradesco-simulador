@@ -672,6 +672,7 @@ Exemplo:
                     renderSimulacoesGrid();
                     renderParametrosSimulacao();
                     atualizarBotoes();
+                    atualizarPreview();
                 });
             });
         }
@@ -1921,7 +1922,7 @@ Exemplo:
                     };
                     break;
                 case 'credito':
-                    calc = { cc: custom.cc, ce: custom.ce, bndes: custom.bndes };
+                    calc = { cc: custom.cc, ce: custom.ce, bndes: custom.bndes, taxaCC: custom.taxaCC, taxaCE: custom.taxaCE };
                     break;
                 case 'capitalgiro':
                     const t = custom.taxa / 100;
@@ -2240,15 +2241,21 @@ Exemplo:
             }
         }
 
-        // ========== PREVIEW TOGGLE ==========
+        // ========== PREVIEW TOGGLE / ATUALIZAÇÃO ==========
+        function atualizarPreview() {
+            if (!dadosEmpresa.razaoSocial) return;
+            const mode = document.getElementById('previewMode')?.value || 'pdf';
+            if (mode === 'pdf') {
+                document.getElementById('pdfPreviewContent').innerHTML = gerarConteudoPDF(dadosEmpresa, simulacaoSelecionada);
+            } else if (mode === 'screen') {
+                renderScreenSimulation(dadosEmpresa, simulacaoSelecionada);
+            }
+        }
         function togglePreview() {
             const mode = document.getElementById('previewMode').value;
             document.getElementById('previewPDF').classList.toggle('hidden', mode !== 'pdf');
             document.getElementById('previewScreen').classList.toggle('hidden', mode !== 'screen');
-
-            if (mode === 'screen' && dadosEmpresa.razaoSocial) {
-                renderScreenSimulation(dadosEmpresa, simulacaoSelecionada);
-            }
+            atualizarPreview();
         }
 
         // ========== ADMIN PANEL LOGIC ==========
@@ -2741,11 +2748,18 @@ Exemplo:
         }
 
         // ========== EVENT LISTENERS ==========
+        // Parâmetros da simulação: ao digitar valor/juros/prazo, atualiza a pré-visualização na hora
+        const parametrosContainerEl = document.getElementById('parametrosContainer');
+        if (parametrosContainerEl) {
+            parametrosContainerEl.addEventListener('input', () => atualizarPreview());
+            parametrosContainerEl.addEventListener('change', () => atualizarPreview());
+        }
         // Formulário manual: mantém dadosEmpresa/botões sincronizados enquanto digita
         document.querySelectorAll('#tab-manual input, #tab-manual select').forEach(el => {
             const sincronizar = () => {
                 dadosEmpresa = coletarDadosManual();
                 atualizarBotoes();
+                atualizarPreview();
             };
             el.addEventListener('input', sincronizar);
             el.addEventListener('change', sincronizar);
