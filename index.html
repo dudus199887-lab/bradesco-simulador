@@ -1166,12 +1166,13 @@ Exemplo:
             out.width = outW; out.height = outH;
             const ctx = out.getContext('2d');
 
-            // ---- Ambiente desfocado ao redor do monitor ----
-            const base = ctx.createLinearGradient(0, 0, outW, outH);
-            base.addColorStop(0, '#2f3339');
-            base.addColorStop(0.35, '#1d2025');
-            base.addColorStop(0.72, '#111317');
-            base.addColorStop(1, '#0a0b0d');
+            // ---- Ambiente desfocado ao redor: sala/escritório claro (como na foto) ----
+            const base = ctx.createLinearGradient(0, 0, outW, outH * 0.86);
+            base.addColorStop(0, '#e3e8ee');
+            base.addColorStop(0.26, '#cfd8e2');
+            base.addColorStop(0.55, '#b4c0ce');
+            base.addColorStop(0.80, '#c7ced7');
+            base.addColorStop(1, '#9ba6b4');
             ctx.fillStyle = base;
             ctx.fillRect(0, 0, outW, outH);
 
@@ -1185,17 +1186,33 @@ Exemplo:
                 ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
                 ctx.restore();
             };
-            softBlob(outW * 0.06, outH * 0.08, outW * 0.28, 'rgba(188,196,208,1)', 0.55);
-            softBlob(outW * 0.96, outH * 0.30, outW * 0.30, 'rgba(92,120,165,1)', 0.40);
 
-            // Mesa na parte inferior + reflexo da tela
-            const mesa = ctx.createLinearGradient(0, outH * 0.86, 0, outH);
-            mesa.addColorStop(0, 'rgba(46,35,26,0)');
-            mesa.addColorStop(0.35, 'rgba(46,35,26,0.85)');
-            mesa.addColorStop(1, '#120d09');
+            ctx.save();
+            ctx.filter = 'blur(26px)';
+            // Janela clara à esquerda (luz do dia entrando)
+            softBlob(outW * 0.035, outH * 0.16, outW * 0.20, 'rgba(255,255,255,1)', 0.95);
+            // Faixa de luz/shelf azulada à direita
+            softBlob(outW * 0.975, outH * 0.22, outW * 0.19, 'rgba(116,146,186,1)', 0.70);
+            // Objeto quente (madeira/prateleira) no canto inferior esquerdo
+            softBlob(outW * 0.025, outH * 0.70, outW * 0.14, 'rgba(188,148,104,1)', 0.55);
+            // Planta/objeto verde discreto à direita
+            softBlob(outW * 0.985, outH * 0.62, outW * 0.12, 'rgba(112,142,104,1)', 0.38);
+            // Bokeh de luz no topo direito
+            softBlob(outW * 0.90, outH * 0.06, outW * 0.10, 'rgba(255,248,236,1)', 0.65);
+            ctx.restore();
+
+            // Mesa de madeira clara na parte inferior + sombra/reflexo
+            const mesa = ctx.createLinearGradient(0, outH * 0.865, 0, outH);
+            mesa.addColorStop(0, 'rgba(198,166,128,0)');
+            mesa.addColorStop(0.28, 'rgba(198,164,124,0.92)');
+            mesa.addColorStop(0.6, 'rgba(176,140,100,1)');
+            mesa.addColorStop(1, '#8f6f4e');
             ctx.fillStyle = mesa;
-            ctx.fillRect(0, outH * 0.84, outW, outH * 0.16);
-            softBlob(outW * 0.5, outH * 0.98, outW * 0.42, 'rgba(58,96,168,1)', 0.30);
+            ctx.fillRect(0, outH * 0.855, outW, outH * 0.145);
+            ctx.save();
+            ctx.filter = 'blur(12px)';
+            softBlob(outW * 0.5, outH * 0.985, outW * 0.40, 'rgba(255,235,205,1)', 0.20);
+            ctx.restore();
 
             // ---- Perspectiva (topo mais estreito) + leve inclinação ----
             // Base opaca atrás do monitor: evita artefatos nos cantos arredondados
@@ -1334,8 +1351,8 @@ Exemplo:
             // ---- Vinheta + tonalidade de câmera ----
             const vig = ctx.createRadialGradient(outW / 2, outH / 2, Math.min(outW, outH) * 0.34, outW / 2, outH / 2, Math.max(outW, outH) * 0.72);
             vig.addColorStop(0, 'rgba(0,0,0,0)');
-            vig.addColorStop(0.72, 'rgba(0,0,0,0.10)');
-            vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+            vig.addColorStop(0.72, 'rgba(0,0,0,0.06)');
+            vig.addColorStop(1, 'rgba(0,0,0,0.30)');
             ctx.fillStyle = vig;
             ctx.fillRect(0, 0, outW, outH);
 
