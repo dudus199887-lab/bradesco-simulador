@@ -318,7 +318,7 @@ Exemplo:
                         </button>
                         <button id="btnGerarImg" class="btn-success w-full flex items-center justify-center gap-2" disabled>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                            Gerar Imagem (Print Style)
+                            Gerar Imagem (Print Pendência)
                         </button>
                         <button id="btnLimparTudo" class="btn-secondary w-full">🗑️ Limpar Tudo</button>
                     </div>
@@ -414,9 +414,9 @@ Exemplo:
         }
         function formatCurrency(input) {
             let v = input.value.replace(/\D/g, '');
-            if (v) input.value = (parseInt(v) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            if (v) input.value = parseInt(v, 10).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
-        function parseCurrency(str) { return parseFloat(str.replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.')) || 0; }
+        function parseCurrency(str) { if (str === undefined || str === null) return 0; const limpo = String(str).replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.'); return parseFloat(limpo) || 0; }
         function formatBRL(val) { return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
         function formatDate(date = new Date()) { return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
         function formatDateTime(date = new Date()) { return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
@@ -449,7 +449,10 @@ Exemplo:
                 else if (key.includes('SITUACAO') || key.includes('SITUAÇÃO')) resultado.situacao = val;
                 else if (key.includes('SEGMENTO')) resultado.segmento = val;
                 else if (key.includes('CAPITAL')) resultado.capital = parseCurrency(val);
-                else if (key.includes('TELEFONE') && !key.includes('SOCIO') && !resultado.telefone) resultado.telefone = val;
+                else if (key.includes('TELEFONE') && !key.includes('SOCIO') && !resultado.telefone) {
+                    const fone = val.match(/\(?\d{2}\)?\s*\d{4,5}[-\s]?\d{4}/);
+                    resultado.telefone = fone ? fone[0].trim() : val.replace(/\s*(CELULAR|GOV|RESIDENCIAL|COMERCIAL|RECADO).*$/i, '').trim();
+                }
                 else if (key.includes('EMAIL') && !key.includes('SOCIO') && !resultado.email) resultado.email = val;
                 else if (key.includes('CIDADE') || key.includes('UF')) resultado.cidadeUf = val;
             }
@@ -468,8 +471,12 @@ Exemplo:
                             const v = m[2].trim();
                             if (k.includes('NOME')) socio.nome = v;
                             else if (k.includes('CPF')) socio.cpf = v;
-                            else if (k.includes('TELEFONE')) socio.telefone = v.replace(/.*?>/, '').trim();
-                            else if (k.includes('CARGO') || k.includes('CARTOESPJ')) socio.cargo = v;
+                            else if (k.includes('TELEFONE')) {
+                                const limpo = v.replace(/&gt;/g, '>').replace(/^.*>/, '').trim();
+                                const fone = limpo.match(/\(?\d{2}\)?\s*\d{4,5}[-\s]?\d{4}/);
+                                socio.telefone = fone ? fone[0].trim() : limpo.replace(/\s*(CELULAR|GOV|RESIDENCIAL|COMERCIAL|RECADO).*$/i, '').trim();
+                            }
+                            else if (k.includes('CARGO')) socio.cargo = v;
                             else if (k.includes('STATUS')) socio.status = v;
                         }
                     });
@@ -544,9 +551,12 @@ Exemplo:
         }
 
         function atualizarBotoes() {
-            const temDados = dadosEmpresa.razaoSocial && dadosEmpresa.cnpj;
+            const temDados = !!(dadosEmpresa.razaoSocial && dadosEmpresa.cnpj);
             document.getElementById('btnGerarPDF').disabled = !temDados;
-            document.getElementById('btnGerarImg').disabled = !temDados;
+            const btnImg = document.getElementById('btnGerarImg');
+            const soPendencia = simulacaoSelecionada === 'pendencia';
+            btnImg.disabled = !temDados || !soPendencia;
+            btnImg.classList.toggle('hidden', !soPendencia);
         }
 
         // ========== ABAS ==========
@@ -584,6 +594,7 @@ Exemplo:
                     simulacaoSelecionada = btn.dataset.sim;
                     renderSimulacoesGrid();
                     renderParametrosSimulacao();
+                    atualizarBotoes();
                 });
             });
         }
@@ -1141,8 +1152,11 @@ Exemplo:
             const erro = validarDados(dadosEmpresa);
             if (erro) { showToast(erro, 'error'); return; }
 
-            // Imagem disponível para todas simulações
-            // if (simulacaoSelecionada !== 'pendencia') { return; } // Removida restrição
+            // Imagem (print) disponível SOMENTE para Pendência de Atualização
+            if (simulacaoSelecionada !== 'pendencia') {
+                showToast('A imagem (print) está disponível apenas para Pendência de Atualização. Para as demais simulações, use o PDF.', 'info');
+                return;
+            }
 
             showToast('Gerando imagem igual ao print...', 'info');
             document.getElementById('btnGerarImg').disabled = true;
@@ -1186,285 +1200,175 @@ Exemplo:
                 console.error('Erro imagem:', e);
                 showToast('Erro ao gerar imagem: ' + e.message, 'error');
             } finally {
-                document.getElementById('btnGerarImg').disabled = false;
                 document.getElementById('btnGerarImg').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Gerar Imagem (Print Pendência)';
+                atualizarBotoes();
             }
         }
 
-        // ========== RENDER TELA PENDÊNCIA - IGUAL AO SEU PRINT ==========
+        // ========== RENDER TELA PENDÊNCIA - ESTILO PRINT TERMINAL (IGUAL À FOTO) ==========
         async function renderPendenciaPrintFrame(dados, container) {
             const now = new Date();
-            const prazo30 = addDays(now, 30);
-            const capital = dados.capital || 30000;
+            const pad = n => String(n).padStart(2, '0');
+            const dataHora = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+            const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const preencher = v => { const t = String(v ?? '').trim(); return t || '*****'; };
+
+            const cnpjDig = (dados.cnpj || '').replace(/\D/g, '');
+            const matricula = cnpjDig.length >= 14
+                ? `${cnpjDig.slice(0, 3)}.${cnpjDig.slice(3, 6)}-${cnpjDig.slice(8, 9)}`
+                : '000.000-0';
+
+            const cidadeUf = String(dados.endCidade || dados.cidadeUf || '').trim();
+            let cidade = cidadeUf, uf = '';
+            if (cidadeUf.includes('/')) {
+                const partes = cidadeUf.split('/');
+                cidade = partes[0].trim();
+                uf = (partes[1] || '').trim().toUpperCase();
+            }
+
+            const agencia = preencher(dados.agencia);
+            const conta = dados.conta ? `${dados.conta}${dados.dv ? '-' + dados.dv : ''}` : '*****';
+            const endereco = preencher(dados.endLogradouro);
+            const bairro = preencher(dados.endBairro);
+            const cep = preencher(dados.endCep);
+            const celular = (() => {
+                const t = String(dados.telefone || '').trim();
+                if (!t) return '*****';
+                const m = t.match(/\(?\d{2}\)?\s*\d{4,5}[-\s]?\d{4}/);
+                return m ? m[0].trim() : t;
+            })();
+            const email = preencher(dados.email);
+            const dataUltimaAtualizacao = formatDate(addDays(now, -187));
+
+            // Linhas do quadro de sócios
+            const limparTelefone = v => {
+                const t = String(v || '').replace(/&gt;/g, '>').replace(/^.*>/, '').trim();
+                const m = t.match(/\(?\d{2}\)?\s*\d{4,5}[-\s]?\d{4}/);
+                return m ? m[0].trim() : t.replace(/\s*(CELULAR|GOV|RESIDENCIAL|COMERCIAL|RECADO).*$/i, '').trim();
+            };
+            const limparCargo = v => {
+                const t = String(v || '').trim();
+                if (!t || t.startsWith('[')) return 'SOCIO ADMINISTRADOR';
+                return t;
+            };
+            let sociosPrint = [];
+            if (Array.isArray(dados.socios) && dados.socios.length > 0) {
+                sociosPrint = dados.socios.map((s, i) => ({
+                    n: i + 1,
+                    cargo: limparCargo(s.cargo || dados.socioCargo),
+                    nome: s.nome || '',
+                    cpf: s.cpf || '',
+                    contato: limparTelefone(s.telefone) || limparTelefone(dados.telefone)
+                }));
+            } else {
+                sociosPrint = [{
+                    n: 1,
+                    cargo: limparCargo(dados.socioCargo),
+                    nome: dados.socioNome || '',
+                    cpf: dados.socioCpf || '',
+                    contato: limparTelefone(dados.socioTelefone) || limparTelefone(dados.telefone)
+                }];
+            }
+            const sociosHtml = sociosPrint.map(s => `
+                <div style="display: grid; grid-template-columns: 46px 215px 1fr 185px 150px; column-gap: 14px; align-items: start;">
+                    <div style="text-align: center;">${s.n}</div>
+                    <div>${esc(s.cargo)}</div>
+                    <div>${esc(s.nome)}</div>
+                    <div style="white-space: nowrap;">${esc(s.cpf)}</div>
+                    <div style="white-space: nowrap;">${esc(s.contato)}</div>
+                </div>`).join('');
+
+            const dash = 'border-top: 1px dashed #6b8cc7; margin: 10px 0;';
 
             const html = `
-<div class="pendencia-print-frame" style="width: 1024px; background: #F5F5F5; font-family: 'Inter', sans-serif; min-height: 100vh; padding: 20px;">
-    <!-- Header Bradesco Net Empresa - IGUAL AO PRINT -->
-    <div style="background: white; border-bottom: 1px solid #E0E0E0; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px 8px 0 0;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="width: 40px; height: 40px; background: #E60012; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-            </div>
-            <div>
-                <div style="font-weight: 700; font-size: 16px; color: #1a1a1a;">Bradesco Net Empresa</div>
-                <div style="font-size: 11px; color: #888;">Internet Banking Empresarial</div>
-            </div>
+<div class="pendencia-print-frame" style="width: 1220px; background: #05080f; padding: 16px; box-sizing: border-box; font-family: 'Inter', sans-serif;">
+  <div style="background: radial-gradient(ellipse at 50% 0%, #16376b 0%, #0c2148 45%, #07142c 100%); border: 1px solid #24457f; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.45);">
+
+    <!-- BARRA SUPERIOR -->
+    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #102a57 0%, #1c3f7d 55%, #102a57 100%); padding: 14px 26px; border-bottom: 2px solid #c9a227;">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="width: 38px; height: 38px; background: #E60012; border-radius: 7px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.35);">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 27V7"/>
+            <path d="M16 12c-3.4 0-6-2-6-5"/>
+            <path d="M16 12c3.4 0 6-2 6-5"/>
+            <path d="M16 18c-4 0-7-2.4-7-6"/>
+            <path d="M16 18c4 0 7-2.4 7-6"/>
+            <path d="M16 23c-4.2 0-7.5-2.4-8-6"/>
+            <path d="M16 23c4.2 0 7.5-2.4 8-6"/>
+          </svg>
         </div>
-        <div style="display: flex; align-items: center; gap: 16px; font-size: 12px; color: #666;">
-            <span>Agência: <strong style="font-family: monospace; color: #1a1a1a;">${dados.agencia || '1234'}</strong></span>
-            <span>Conta: <strong style="font-family: monospace; color: #1a1a1a;">${dados.conta || '567890'}-${dados.dv || '1'}</strong></span>
-        </div>
+        <span style="font-size: 21px; font-weight: 500; color: #ffffff; letter-spacing: 0.3px;">Bradesco Net Empresa</span>
+      </div>
+      <div style="font-size: 16px; font-weight: 500; color: #ffffff; letter-spacing: 0.4px;">${dataHora}</div>
     </div>
 
-    <!-- Breadcrumbs -->
-    <nav style="background: #F5F5F5; padding: 12px 24px; font-size: 13px; color: #888; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        <span style="color: #666; cursor: default;">Início</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <span style="color: #666; cursor: default;">Cadastros</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <span style="color: #666; cursor: default;">Atualização Cadastral</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <span style="color: #1a1a1a; font-weight: 500;">Pendência de Atualização</span>
-    </nav>
+    <!-- CORPO TERMINAL -->
+    <div style="padding: 22px 30px 18px; font-family: 'Roboto Mono', 'Courier New', monospace; font-size: 15.5px; line-height: 1.72; color: #cfe0ff; letter-spacing: 0.2px;">
 
-    <!-- Conteúdo Principal -->
-    <div style="padding: 24px;">
-        <!-- Título da Tela -->
-        <div style="margin-bottom: 24px;">
-            <h1 style="font-size: 24px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px;">Pendência de Atualização Cadastral</h1>
-            <p style="font-size: 14px; color: #666;">Identificamos pendências no cadastro da sua empresa. Regularize para continuar usando todos os serviços.</p>
-        </div>
+      <div>MATRICULA:&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#ffffff;">${matricula}</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>#CONFIDENCIAL</span><span>#SISTEMA INTERNO</span></div>
+      <div style="${dash}"></div>
 
-        <!-- Alerta Vermelho - IGUAL AO PRINT -->
-        <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 16px; margin-bottom: 24px; display: flex; gap: 12px;">
-            <div style="width: 36px; height: 36px; background: #FEE2E2; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="#EF4444"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-            </div>
-            <div style="flex: 1;">
-                <p style="font-size: 14px; font-weight: 600; color: #991B1B; margin-bottom: 4px;">Atenção: Cadastro desatualizado</p>
-                <p style="font-size: 13px; color: #B91C1C; line-height: 1.5;">Sua empresa possui dados cadastrais pendentes de atualização há mais de 180 dias. Conforme normas do Banco Central (Resolução CMN 4.967), a atualização é obrigatória para manutenção da conta ativa.</p>
-            </div>
-        </div>
+      <div style="display:grid; grid-template-columns: 190px 230px 1fr 120px; column-gap: 10px;">
+        <div>AG:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(agencia)}</span></div>
+        <div>PRODUTO:&nbsp;&nbsp;<span style="color:#ffffff;">251</span></div>
+        <div>CONTA:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(conta)}</span></div>
+        <div>PAG:&nbsp;&nbsp;<span style="color:#ffffff;">001</span></div>
+      </div>
+      <div style="display:flex; justify-content:space-between;">
+        <div>NOME:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(dados.razaoSocial || '')}</span></div>
+        <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(dados.cnpj || '')}</span></div>
+      </div>
 
-        <!-- Dados da Empresa -->
-        <div style="margin-bottom: 24px;">
-            <h2 style="font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="#E60012"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
-                Dados da Empresa
-            </h2>
-            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 8px; overflow: hidden;">
-                <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid #E5E7EB;">
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-bottom: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Razão Social</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.razaoSocial}</div>
-                    </div>
-                    <div style="padding: 16px; border-bottom: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Nome Fantasia</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.nomeFantasia || 'Não informado'}</div>
-                    </div>
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CNPJ</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.cnpj}</div>
-                    </div>
-                    <div style="padding: 16px;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Situação Cadastral</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;"><span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; background: #FEE2E2; color: #991B1B;">PENDENTE</span></div>
-                    </div>
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Segmento</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.segmento}</div>
-                    </div>
-                    <div style="padding: 16px; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Capital Social</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${formatBRL(capital)}</div>
-                    </div>
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Inscrição Estadual</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoEstadual || 'ISENTO'}</div>
-                    </div>
-                    <div style="padding: 16px; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Inscrição Municipal</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoMunicipal || 'Não informado'}</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+      <div style="height: 14px;"></div>
 
-        <!-- Responsável Legal -->
-        <div style="margin-bottom: 24px;">
-            <h2 style="font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="#E60012"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
-                Responsável Legal
-            </h2>
-            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;">
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
-                    <div>
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CPF</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.socioCpf}</div>
-                    </div>
-                    <div style="grid-column: span 2;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Nome Completo</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioNome}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Cargo</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioCargo}</div>
-                    </div>
-                </div>
-            </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; column-gap: 20px;">
+        <div>
+          <div>ENDERECO:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(endereco)}</span></div>
+          <div>CEP:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(cep)}</span></div>
+          <div>UF:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(uf || '*****')}</span></div>
         </div>
+        <div>
+          <div>BAIRRO:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(bairro)}</span></div>
+          <div>CIDADE:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(cidade || '*****')}</span></div>
+        </div>
+      </div>
 
-        <!-- Prazo - Amarelo -->
-        <div style="margin-bottom: 24px; padding: 16px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;">
-            <div style="display: flex; align-items: flex-start; gap: 12px;">
-                <div style="width: 36px; height: 36px; background: #FEF3C7; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="#F59E0B"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                </div>
-                <div style="flex: 1;">
-                    <p style="font-size: 14px; font-weight: 600; color: #92400E; margin-bottom: 4px;">Prazo para regularização: <strong>${formatDate(prazo30)}</strong> (30 dias corridos)</p>
-                    <p style="font-size: 12px; color: #B45309;">Caso a atualização não seja realizada no prazo, a conta poderá ter movimentações restritas conforme Resolução CMN nº 4.967/2021.</p>
-                </div>
-            </div>
-        </div>
+      <div style="margin-top: 8px;">SITUACAO:&nbsp;&nbsp;<span style="color:#ffffff;">INATIVA</span></div>
+      <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#ff3b4e; font-weight: 700;">PENDENTE</span></div>
+      <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#ff3b4e; font-weight: 700;">INATIVO</span></div>
+      <div>USUARIO:&nbsp;&nbsp;<span style="color:#ffffff;">[N/D]</span></div>
 
-        <!-- Botões de Ação -->
-        <div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid #E5E7EB;">
-            <button style="flex: 1; min-width: 160px; background: #E60012; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Atualizar Cadastro</button>
-            <button style="flex: 1; min-width: 160px; background: white; color: #374151; border: 1px solid #D1D5DB; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Imprimir Comprovante</button>
-            <button style="flex: 1; min-width: 160px; background: white; color: #374151; border: 1px solid #D1D5DB; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Voltar</button>
-        </div>
+      <div style="height: 14px;"></div>
 
-        <!-- Rodapé -->
-        <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 11px; color: #9CA3AF;">
-            <p>Bradesco S.A. - Todos os direitos reservados</p>
-            <p style="margin-top: 4px;">Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
-        </div>
+      <div>CELULAR:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(celular)}</span></div>
+      <div>EMAIL:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(email)}</span></div>
+
+      <div style="height: 14px;"></div>
+
+      <div>DATA ULTIMA ATUALIZACAO:&nbsp;&nbsp;<span style="color:#ff3b4e; font-weight: 700;">${dataUltimaAtualizacao}</span></div>
+
+      <div style="display:grid; grid-template-columns: 46px 215px 1fr 185px 150px; column-gap: 14px; margin-top: 6px;">
+        <div style="text-align:center;">N</div>
+        <div>CARGO</div>
+        <div>NOME</div>
+        <div>CPF</div>
+        <div>CONTATO</div>
+      </div>
+      ${sociosHtml}
+
+      <div style="${dash}"></div>
+      <div>CONS EFETUADA&nbsp;&nbsp;_</div>
+      <div style="${dash}"></div>
+      <div style="display:flex; justify-content:space-between; color:#dbe8ff;">
+        <span>F01 - AJUDA</span>
+        <span>F03 - RETORNAR</span>
+        <span>F04 - MENU</span>
+        <span>F05 - DETALHE</span>
+      </div>
     </div>
-</div>`;
-
-            container.innerHTML = html;
-        }
-
-            // Montar HTML completo do Net Empresa (layout realista)
-            const html = `
-<div class="simulation-full-frame" style="width: 1366px; background: #F5F5F5; font-family: 'Inter', sans-serif;">
-    <!-- TOP BAR - Header Bradesco -->
-    <header style="background: #fff; border-bottom: 1px solid #E0E0E0; height: 60px; display: flex; align-items: center; padding: 0 24px; position: sticky; top: 0; z-index: 100;">
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666;" title="Menu">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-            </button>
-            <div style="width: 40px; height: 40px; background: #E60012; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-            </div>
-            <div>
-                <div style="font-weight: 700; font-size: 16px; color: #1a1a1a;">Bradesco Net Empresa</div>
-                <div style="font-size: 11px; color: #888;">Internet Banking Empresarial</div>
-            </div>
-        </div>
-        <div style="flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 24px;">
-            <div style="text-align: right; font-size: 11px; color: #888;">
-                <div>Ag: <strong style="font-family: monospace;">${dados.agencia || '1234'}</strong></div>
-                <div>C/C: <strong style="font-family: monospace;">${dados.conta || '567890'}-${dados.dv || '1'}</strong></div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666; position: relative;" title="Notificações">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                    <span style="position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: #E60012; border-radius: 50%;"></span>
-                </button>
-                <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666;" title="Ajuda">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                </button>
-                <div style="width: 1px; height: 24px; background: #E0E0E0;"></div>
-                <div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #F5F5F5; border-radius: 20px;">
-                    <div style="width: 28px; height: 28px; background: #E60012; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 12px;">
-                        ${(dados.socioNome || 'J').charAt(0)}
-                    </div>
-                    <div style="text-align: left;">
-                        <div style="font-size: 12px; font-weight: 600; color: #1a1a1a;">${dados.socioNome || 'Usuário'}</div>
-                        <div style="font-size: 10px; color: #888;">${dados.socioCargo || 'SÓCIO ADMINISTRADOR'}</div>
-                    </div>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #888;"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- MAIN LAYOUT -->
-    <div style="display: flex; min-height: calc(100vh - 60px);">
-        <!-- SIDE MENU -->
-        <aside style="width: 260px; background: #fff; border-right: 1px solid #E0E0E0; padding: 16px 0; overflow-y: auto; flex-shrink: 0;">
-            <!-- Busca -->
-            <div style="padding: 0 16px 16px;">
-                <div style="position: relative;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #aaa;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" placeholder="Buscar menus, serviços..." style="width: 100%; padding: 10px 12px 10px 40px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; outline: none;">
-                </div>
-            </div>
-            <div style="border-top: 1px solid #E0E0E0; padding-top: 8px;">
-                ${renderSideMenu()}
-            </div>
-        </aside>
-
-        <!-- CONTENT AREA -->
-        <main style="flex: 1; padding: 24px; background: #F5F5F5; overflow-y: auto;">
-            <!-- BREADCRUMB -->
-            <nav style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #888; margin-bottom: 24px; flex-wrap: wrap;">
-                <span style="color: #666; cursor: pointer;">Início</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                <span style="color: #666; cursor: pointer;">Simulações</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                <span style="color: #1a1a1a; font-weight: 500;">${sim.nome}</span>
-            </nav>
-
-            <!-- PAGE HEADER -->
-            <div style="background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #E0E0E0;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
-                    <div>
-                        <h1 style="font-size: 24px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px;">${sim.nome}</h1>
-                        <p style="color: #666; font-size: 14px;">${sim.desc}</p>
-                    </div>
-                    <div style="display: flex; gap: 8px;">
-                        <button style="padding: 10px 20px; background: #fff; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; font-weight: 500; color: #333; cursor: pointer;">Salvar simulação</button>
-                        <button style="padding: 10px 20px; background: #fff; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; font-weight: 500; color: #333; cursor: pointer;">Imprimir</button>
-                        <button style="padding: 10px 20px; background: #E60012; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer;">Contratar</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- EMPRESA INFO BAR -->
-            <div style="background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #E0E0E0;">
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Razão Social</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${dados.razaoSocial}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CNPJ</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px; font-family: monospace;">${dados.cnpj}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Segmento</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${dados.segmento}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Capital Social</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${formatBRL(capital)}</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SIMULATION CONTENT -->
-            ${renderScreenSimulacao(tipo, dados, calc)}
-
-            <!-- FOOTER -->
-            <div style="text-align: center; padding: 24px; color: #888; font-size: 11px; border-top: 1px solid #E0E0E0; margin-top: 24px;">
-                <p>Banco Bradesco S.A. • CNPJ 60.746.948/0001-12 • Cidade de Deus, s/n - Vila Yara - Osasco/SP</p>
-                <p style="margin-top: 4px;">Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
-                <p style="margin-top: 8px; color: #aaa;">Esta é uma simulação. Valores e condições sujeitos a análise de crédito.</p>
-            </div>
-        </main>
-    </div>
+  </div>
 </div>`;
 
             container.innerHTML = html;
@@ -1898,6 +1802,16 @@ Exemplo:
         }
 
         // ========== EVENT LISTENERS ==========
+        // Formulário manual: mantém dadosEmpresa/botões sincronizados enquanto digita
+        document.querySelectorAll('#tab-manual input, #tab-manual select').forEach(el => {
+            const sincronizar = () => {
+                dadosEmpresa = coletarDadosManual();
+                atualizarBotoes();
+            };
+            el.addEventListener('input', sincronizar);
+            el.addEventListener('change', sincronizar);
+        });
+
         document.getElementById('btnParsear').addEventListener('click', () => {
             const texto = document.getElementById('textoBruto').value.trim();
             if (!texto) { showToast('Cole o texto primeiro', 'error'); return; }
@@ -2027,6 +1941,7 @@ Exemplo:
 
         // Inicialização
         renderSimulacoesGrid();
+        atualizarBotoes();
 
         // Carregar exemplo ao clicar Ctrl+E
         document.addEventListener('keydown', (e) => {
@@ -2057,6 +1972,13 @@ Exemplo:
                 showToast('Exemplo carregado. Clique em "Extrair Dados"', 'info');
             }
         });
+            // Expõe funções usadas em handlers inline (oninput/onchange)
+            window.formatCurrency = formatCurrency;
+            window.formatCNPJ = formatCNPJ;
+            window.formatCPF = formatCPF;
+            window.formatCEP = formatCEP;
+            window.togglePreview = togglePreview;
+
             // Inicialização final
             console.log('✅ Bradesco Simulador carregado com sucesso');
         } catch (e) {
