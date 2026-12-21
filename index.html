@@ -1737,8 +1737,15 @@ Exemplo:
     <!-- Relevo físico da borda externa do monitor + brilho sutil da luz no canto superior -->
     <div style="position: absolute; inset: 0; border-radius: 16px 16px 12px 12px; border: 1px solid rgba(255,255,255,0.06); background: linear-gradient(115deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 74%, rgba(255,255,255,0.015) 100%); pointer-events: none;"></div>
     <div style="position: absolute; top: 1px; left: 26px; right: 26px; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 22%, rgba(255,255,255,0.05) 70%, rgba(255,255,255,0) 100%); pointer-events: none;"></div>
-    <!-- Logo LG centralizada no aro preto inferior, efeito serigrafia prateada/acabamento fosco -->
-    <div style="position: absolute; bottom: 21px; left: 50%; transform: translateX(-50%); color: #aeb4bc; font-family: 'Inter','Segoe UI',Arial,sans-serif; font-size: 13px; line-height: 1; font-weight: 800; letter-spacing: 2px; text-indent: 2px; text-transform: uppercase; z-index: 4; text-shadow: 0 -1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.9);">LG</div>
+    <!-- Logo LG em traços vermelhos (símbolo contornado), centralizada no aro preto inferior -->
+    <div style="position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); line-height: 0; z-index: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)) drop-shadow(0 0 3px rgba(227,24,55,0.35));">
+      <svg width="26" height="26" viewBox="0 0 24 24" role="img" aria-label="LG">
+        <circle cx="12" cy="12" r="9.7" fill="none" stroke="#E31837" stroke-width="2.1"></circle>
+        <path d="M8.8 6.1v10.7h7.7" fill="none" stroke="#E31837" stroke-width="2.3" stroke-linecap="square"></path>
+        <circle cx="16.7" cy="7.8" r="1.25" fill="#E31837"></circle>
+        <path d="M18.3 11.7a4.8 4.8 0 0 1-1.5 4.1" fill="none" stroke="#E31837" stroke-width="2.1" stroke-linecap="round"></path>
+      </svg>
+    </div>
     <!-- Tela do monitor -->
     <div style="position: relative; border-radius: 8px 8px 4px 4px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #081a31 0%, #041226 38%, #020d1d 72%, #010914 100%); border: 6px solid #000000; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 1px 3px rgba(255,255,255,0.04), 0 0 0 1px #000000, 0 1px 0 rgba(255,255,255,0.03);">
       <!-- BARRA SUPERIOR -->
