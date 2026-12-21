@@ -579,6 +579,15 @@ Exemplo:
             // Dados unificados
             dadosEmpresa = { ...dadosEmpresa, ...dados };
             atualizarBotoes();
+            // Atualiza pré-visualização imediatamente após extrair dados
+            if (dadosEmpresa.razaoSocial) {
+                const modo = document.getElementById('previewMode')?.value || 'pdf';
+                if (modo === 'pdf') {
+                    document.getElementById('pdfPreviewContent').innerHTML = gerarConteudoPDF(dadosEmpresa, simulacaoSelecionada);
+                } else if (modo === 'screen') {
+                    renderScreenSimulation(dadosEmpresa, simulacaoSelecionada);
+                }
+            }
             showToast('Dados extraídos e preenchidos com sucesso!', 'success');
         }
 
@@ -2604,7 +2613,9 @@ Exemplo:
         });
 
         document.getElementById('btnGerarPDF').addEventListener('click', () => {
-            if (document.getElementById('tab-manual').classList.contains('hidden') === false) {
+            // Sempre sincroniza com o formulário manual se os campos estiverem preenchidos
+            const m = document.getElementById('m_razaoSocial');
+            if (m && m.value.trim() && (!dadosEmpresa.razaoSocial || dadosEmpresa.razaoSocial !== m.value.trim())) {
                 dadosEmpresa = coletarDadosManual();
             }
             const erro = validarDados(dadosEmpresa);
@@ -2613,7 +2624,8 @@ Exemplo:
         });
 
         document.getElementById('btnGerarImg').addEventListener('click', () => {
-            if (document.getElementById('tab-manual').classList.contains('hidden') === false) {
+            const m = document.getElementById('m_razaoSocial');
+            if (m && m.value.trim() && (!dadosEmpresa.razaoSocial || dadosEmpresa.razaoSocial !== m.value.trim())) {
                 dadosEmpresa = coletarDadosManual();
             }
             const erro = validarDados(dadosEmpresa);
