@@ -1155,6 +1155,202 @@ Exemplo:
             }
         }
 
+        // ========== EFEITO FOTOGRÁFICO (CARA DE FOTO TIRADA DO MONITOR) ==========
+        function aplicarEfeitoFotoPC(src) {
+            const W = src.width, H = src.height;
+            const padX = Math.round(W * 0.048);
+            const padTop = Math.round(H * 0.058);
+            const padBottom = Math.round(H * 0.092);
+            const outW = W + padX * 2, outH = H + padTop + padBottom;
+            const out = document.createElement('canvas');
+            out.width = outW; out.height = outH;
+            const ctx = out.getContext('2d');
+
+            // ---- Ambiente desfocado ao redor do monitor ----
+            const base = ctx.createLinearGradient(0, 0, outW, outH);
+            base.addColorStop(0, '#2f3339');
+            base.addColorStop(0.35, '#1d2025');
+            base.addColorStop(0.72, '#111317');
+            base.addColorStop(1, '#0a0b0d');
+            ctx.fillStyle = base;
+            ctx.fillRect(0, 0, outW, outH);
+
+            const softBlob = (cx, cy, r, color, alpha) => {
+                const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+                g.addColorStop(0, color);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = g;
+                ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+                ctx.restore();
+            };
+            softBlob(outW * 0.06, outH * 0.08, outW * 0.28, 'rgba(188,196,208,1)', 0.55);
+            softBlob(outW * 0.96, outH * 0.30, outW * 0.30, 'rgba(92,120,165,1)', 0.40);
+
+            // Mesa na parte inferior + reflexo da tela
+            const mesa = ctx.createLinearGradient(0, outH * 0.86, 0, outH);
+            mesa.addColorStop(0, 'rgba(46,35,26,0)');
+            mesa.addColorStop(0.35, 'rgba(46,35,26,0.85)');
+            mesa.addColorStop(1, '#120d09');
+            ctx.fillStyle = mesa;
+            ctx.fillRect(0, outH * 0.84, outW, outH * 0.16);
+            softBlob(outW * 0.5, outH * 0.98, outW * 0.42, 'rgba(58,96,168,1)', 0.30);
+
+            // ---- Perspectiva (topo mais estreito) + leve inclinação ----
+            // Base opaca atrás do monitor: evita artefatos nos cantos arredondados
+            const flat = document.createElement('canvas');
+            flat.width = W; flat.height = H;
+            const fctx = flat.getContext('2d');
+            fctx.fillStyle = '#0b0c10';
+            fctx.fillRect(0, 0, W, H);
+            fctx.drawImage(src, 0, 0);
+
+            const warped = document.createElement('canvas');
+            warped.width = W; warped.height = H;
+            const wctx = warped.getContext('2d');
+            const strips = 420;
+            for (let i = 0; i < strips; i++) {
+                const v0 = (i / strips) * H;
+                const v1 = ((i + 1) / strips) * H;
+                const t = (i + 0.5) / strips;
+                const scale = 0.958 + 0.042 * t;
+                const dw = W * scale;
+                const dx = (W - dw) / 2 + (t - 0.38) * W * 0.016;
+                wctx.drawImage(flat, 0, v0, W, v1 - v0, dx, v0, dw, (v1 - v0) + 1);
+            }
+
+            const fit = 0.955;
+            const dwM = W * fit, dhM = H * fit;
+            ctx.save();
+            ctx.translate(outW / 2, padTop + (outH - padTop - padBottom) / 2 - dhM * 0.012);
+            ctx.rotate(-0.85 * Math.PI / 180);
+            ctx.shadowColor = 'rgba(0,0,0,0.72)';
+            ctx.shadowBlur = Math.max(30, W * 0.022);
+            ctx.shadowOffsetX = W * 0.006;
+            ctx.shadowOffsetY = H * 0.016;
+            ctx.drawImage(warped, -dwM / 2, -dhM / 2, dwM, dhM);
+            ctx.restore();
+
+            // ---- Reflexo da pessoa/celular fotografando a tela (bem suave, no vazio central) ----
+            ctx.save();
+            ctx.filter = 'blur(34px)';
+            ctx.globalAlpha = 0.20;
+            ctx.fillStyle = '#000000';
+            // corpo
+            ctx.beginPath();
+            ctx.ellipse(outW * 0.505, outH * 0.66, outW * 0.075, outH * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // cabeça
+            ctx.beginPath();
+            ctx.ellipse(outW * 0.505, outH * 0.38, outW * 0.028, outH * 0.068, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // celular
+            ctx.save();
+            ctx.translate(outW * 0.505, outH * 0.57);
+            ctx.rotate(0.07);
+            ctx.fillRect(-outW * 0.019, -outH * 0.095, outW * 0.038, outH * 0.20);
+            ctx.restore();
+            ctx.restore();
+
+            // ---- Clarão diagonal (luz de janela refletida no canto superior da tela) ----
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.filter = 'blur(16px)';
+            ctx.translate(outW * 0.635, outH * 0.115);
+            ctx.rotate(0.62);
+            const streak = ctx.createLinearGradient(0, -outH * 0.11, 0, outH * 0.11);
+            streak.addColorStop(0, 'rgba(220,235,255,0)');
+            streak.addColorStop(0.45, 'rgba(220,235,255,0.55)');
+            streak.addColorStop(0.55, 'rgba(220,235,255,0.45)');
+            streak.addColorStop(1, 'rgba(220,235,255,0)');
+            ctx.fillStyle = streak;
+            ctx.fillRect(-outW * 0.014, -outH * 0.11, outW * 0.028, outH * 0.22);
+            ctx.restore();
+
+            // ---- Reflexo diagonal suave do ambiente sobre o vidro da tela ----
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            const glare = ctx.createLinearGradient(outW * 0.12, 0, outW * 0.62, outH * 0.72);
+            glare.addColorStop(0, 'rgba(210,225,255,0.14)');
+            glare.addColorStop(0.22, 'rgba(190,210,245,0.05)');
+            glare.addColorStop(0.45, 'rgba(0,0,0,0)');
+            glare.addColorStop(0.78, 'rgba(160,190,240,0.03)');
+            glare.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = glare;
+            ctx.fillRect(padX * 0.55, padTop * 0.55, outW - padX * 1.1, outH - padTop - padBottom * 0.55);
+            ctx.restore();
+
+            // ---- Bloom (luz da tela vazando como em foto) ----
+            const snapshot = document.createElement('canvas');
+            snapshot.width = outW; snapshot.height = outH;
+            snapshot.getContext('2d').drawImage(out, 0, 0);
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = 0.28;
+            ctx.filter = 'blur(' + Math.max(10, Math.round(W * 0.009)) + 'px)';
+            ctx.drawImage(snapshot, 0, 0);
+            ctx.restore();
+
+            // ---- Scanlines / moiré sutis ----
+            ctx.save();
+            ctx.globalAlpha = 0.05;
+            ctx.fillStyle = '#000';
+            for (let y = 0; y < outH; y += 6) ctx.fillRect(0, y, outW, 2);
+            ctx.restore();
+
+            // ---- Suavização fotográfica (remove o aspecto vetorial) ----
+            const softened = document.createElement('canvas');
+            softened.width = outW; softened.height = outH;
+            const sctx = softened.getContext('2d');
+            if ('filter' in sctx) {
+                sctx.filter = 'blur(0.7px)';
+                sctx.drawImage(out, 0, 0);
+                sctx.filter = 'none';
+                ctx.clearRect(0, 0, outW, outH);
+                ctx.drawImage(softened, 0, 0);
+            }
+
+            // ---- Aberração cromática + grão de câmera ----
+            const img = ctx.getImageData(0, 0, outW, outH);
+            const d = img.data;
+            const copy = new Uint8ClampedArray(d);
+            for (let y = 0; y < outH; y++) {
+                const row = y * outW * 4;
+                for (let x = 0; x < outW; x++) {
+                    const i = row + x * 4;
+                    const xr = x > 0 ? x - 1 : 0;
+                    const xb = x < outW - 1 ? x + 1 : outW - 1;
+                    d[i] = copy[row + xr * 4];
+                    d[i + 2] = copy[row + xb * 4 + 2];
+                    const n = (Math.random() - 0.5) * 16;
+                    d[i] = Math.max(0, Math.min(255, d[i] + n));
+                    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n + (Math.random() - 0.5) * 5));
+                    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+
+            // ---- Vinheta + tonalidade de câmera ----
+            const vig = ctx.createRadialGradient(outW / 2, outH / 2, Math.min(outW, outH) * 0.34, outW / 2, outH / 2, Math.max(outW, outH) * 0.72);
+            vig.addColorStop(0, 'rgba(0,0,0,0)');
+            vig.addColorStop(0.72, 'rgba(0,0,0,0.10)');
+            vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+            ctx.fillStyle = vig;
+            ctx.fillRect(0, 0, outW, outH);
+
+            const tint = ctx.createLinearGradient(0, 0, 0, outH);
+            tint.addColorStop(0, 'rgba(255,214,170,0.05)');
+            tint.addColorStop(1, 'rgba(20,40,90,0.06)');
+            ctx.save();
+            ctx.globalCompositeOperation = 'overlay';
+            ctx.fillStyle = tint;
+            ctx.fillRect(0, 0, outW, outH);
+            ctx.restore();
+
+            return out;
+        }
+
         // ========== GERAR IMAGEM (SÓ PARA PENDÊNCIA - IGUAL AO PRINT) ==========
         async function gerarImagem() {
             const erro = validarDados(dadosEmpresa);
@@ -1187,7 +1383,7 @@ Exemplo:
                     scale: 2,
                     useCORS: true,
                     logging: false,
-                    backgroundColor: '#050608',
+                    backgroundColor: null,
                     width: frame.scrollWidth,
                     height: frame.scrollHeight,
                     windowWidth: frame.scrollWidth,
@@ -1196,11 +1392,14 @@ Exemplo:
 
                 document.body.removeChild(captureContainer);
 
+                // Aplica câmera: perspectiva, inclinação, ambiente, reflexo, grão...
+                const fotoCanvas = aplicarEfeitoFotoPC(canvas);
+
                 const link = document.createElement('a');
                 const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
                 const empresaName = dadosEmpresa.razaoSocial?.replace(/[^A-Z0-9]/gi, '_').slice(0, 30) || 'EMPRESA';
                 link.download = `Bradesco_Pendencia_Atualizacao_${empresaName}_${timestamp}.png`;
-                link.href = canvas.toDataURL('image/png', 1.0);
+                link.href = fotoCanvas.toDataURL('image/png', 1.0);
                 link.click();
 
                 showToast('Imagem (print pendência) baixada com sucesso!', 'success');
@@ -1289,17 +1488,19 @@ Exemplo:
             const dash = 'border-top: 1px dashed #6b8cc7; margin: 10px 0;';
 
             const html = `
-<div class="pendencia-print-frame" style="width: 1300px; background: #050608; padding: 28px 26px 38px; box-sizing: border-box; font-family: 'Inter', sans-serif;">
-  <div style="position: relative; border-radius: 16px; background: linear-gradient(145deg, #2a2e36 0%, #14161b 38%, #07080b 100%); padding: 24px 20px 48px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -1px 0 rgba(0,0,0,0.8), 0 22px 45px rgba(0,0,0,0.55);">
+<div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif;">
+  <div style="position: relative; border-radius: 20px; background: linear-gradient(160deg, #363a42 0%, #1b1d22 24%, #0b0c10 62%, #060709 100%); padding: 26px 22px 58px; box-shadow: inset 0 2px 2px rgba(255,255,255,0.16), inset 0 -2px 4px rgba(0,0,0,0.9), inset 2px 0 3px rgba(255,255,255,0.05), inset -2px 0 4px rgba(0,0,0,0.6);">
     <!-- Webcam -->
-    <div style="position: absolute; top: 7px; left: 50%; margin-left: -6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #44546e 0%, #0b1018 55%, #000000 100%); box-shadow: 0 0 0 2px #1b1e25;"></div>
+    <div style="position: absolute; top: 4px; left: 50%; margin-left: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #4a5a72 0%, #0d121b 48%, #000000 100%); box-shadow: 0 0 0 3px #16191f, 0 0 0 5px #0b0c10;"></div>
+    <!-- Possível sensor ao lado da webcam -->
+    <div style="position: absolute; top: 11px; left: calc(50% + 18px); width: 5px; height: 5px; border-radius: 50%; background: #14161b; box-shadow: inset 0 0 1px #3a4250;"></div>
     <!-- Led de energia -->
-    <div style="position: absolute; bottom: 21px; right: 30px; width: 6px; height: 6px; border-radius: 50%; background: #39d98a; box-shadow: 0 0 6px #39d98a;"></div>
+    <div style="position: absolute; bottom: 24px; right: 34px; width: 6px; height: 6px; border-radius: 50%; background: #39d98a; box-shadow: 0 0 6px #39d98a;"></div>
     <!-- Tela do monitor -->
-    <div style="position: relative; border-radius: 3px; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #16376b 0%, #0c2148 45%, #07142c 100%); border: 1px solid #000000; box-shadow: inset 0 0 0 1px rgba(80,120,200,0.12);">
+    <div style="position: relative; border-radius: 3px; overflow: hidden; background: radial-gradient(ellipse at 15% -5%, #1d4478 0%, #0e2a54 30%, #081c3f 58%, #05132e 100%); border: 1px solid #000000; box-shadow: inset 0 0 0 1px rgba(80,120,200,0.12);">
 
     <!-- BARRA SUPERIOR -->
-    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #102a57 0%, #1c3f7d 55%, #102a57 100%); padding: 14px 26px; border-bottom: 2px solid #c9a227;">
+    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #18376a 0%, #24498a 55%, #1a3a6e 100%); padding: 14px 26px; border-bottom: 1px solid #e0383c; box-shadow: 0 1px 6px rgba(224,56,60,0.45);">
       <div style="display: flex; align-items: center; gap: 14px;">
         ${bradescoIconSVG(40, '#ffffff', '#E60012', 4.5)}
         <span style="font-size: 21px; font-weight: 500; color: #ffffff; letter-spacing: 0.3px;">Bradesco Net Empresa</span>
@@ -1308,50 +1509,50 @@ Exemplo:
     </div>
 
     <!-- CORPO TERMINAL -->
-    <div style="padding: 22px 30px 18px; font-family: 'Roboto Mono', 'Courier New', monospace; font-size: 15.5px; line-height: 1.72; color: #cfe0ff; letter-spacing: 0.2px;">
+    <div style="padding: 22px 30px 18px; font-family: 'Roboto Mono', 'Courier New', monospace; font-size: 15.5px; line-height: 1.72; color: #9fd3f8; letter-spacing: 0.5px; text-shadow: 0 0 4px rgba(120,190,255,0.35);">
 
-      <div>MATRICULA:&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#ffffff;">${matricula}</span></div>
+      <div>MATRICULA:&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#e4f4ff;">${matricula}</span></div>
       <div style="display:flex; justify-content:space-between;"><span>#CONFIDENCIAL</span><span>#SISTEMA INTERNO</span></div>
       <div style="${dash}"></div>
 
       <div style="display:grid; grid-template-columns: 190px 230px 1fr 120px; column-gap: 10px;">
-        <div>AG:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(agencia)}</span></div>
-        <div>PRODUTO:&nbsp;&nbsp;<span style="color:#ffffff;">251</span></div>
-        <div>CONTA:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(conta)}</span></div>
-        <div>PAG:&nbsp;&nbsp;<span style="color:#ffffff;">001</span></div>
+        <div>AG:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(agencia)}</span></div>
+        <div>PRODUTO:&nbsp;&nbsp;<span style="color:#e4f4ff;">251</span></div>
+        <div>CONTA:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(conta)}</span></div>
+        <div>PAG:&nbsp;&nbsp;<span style="color:#e4f4ff;">001</span></div>
       </div>
       <div style="display:flex; justify-content:space-between;">
-        <div>NOME:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(dados.razaoSocial || '')}</span></div>
-        <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(dados.cnpj || '')}</span></div>
+        <div>NOME:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(dados.razaoSocial || '')}</span></div>
+        <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(dados.cnpj || '')}</span></div>
       </div>
 
       <div style="height: 14px;"></div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; column-gap: 20px;">
         <div>
-          <div>ENDERECO:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(endereco)}</span></div>
-          <div>CEP:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(cep)}</span></div>
-          <div>UF:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(uf || '*****')}</span></div>
+          <div>ENDERECO:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(endereco)}</span></div>
+          <div>CEP:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(cep)}</span></div>
+          <div>UF:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(uf || '*****')}</span></div>
         </div>
         <div>
-          <div>BAIRRO:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(bairro)}</span></div>
-          <div>CIDADE:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(cidade || '*****')}</span></div>
+          <div>BAIRRO:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(bairro)}</span></div>
+          <div>CIDADE:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(cidade || '*****')}</span></div>
         </div>
       </div>
 
-      <div style="margin-top: 8px;">SITUACAO:&nbsp;&nbsp;<span style="color:#ffffff;">INATIVA</span></div>
-      <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#ff3b4e; font-weight: 700;">PENDENTE</span></div>
-      <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#ff3b4e; font-weight: 700;">INATIVO</span></div>
-      <div>USUARIO:&nbsp;&nbsp;<span style="color:#ffffff;">[N/D]</span></div>
+      <div style="margin-top: 8px;">SITUACAO:&nbsp;&nbsp;<span style="color:#e4f4ff;">INATIVA</span></div>
+      <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">PENDENTE</span></div>
+      <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">INATIVO</span></div>
+      <div>USUARIO:&nbsp;&nbsp;<span style="color:#e4f4ff;">[N/D]</span></div>
 
       <div style="height: 14px;"></div>
 
-      <div>CELULAR:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(celular)}</span></div>
-      <div>EMAIL:&nbsp;&nbsp;<span style="color:#ffffff;">${esc(email)}</span></div>
+      <div>CELULAR:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(celular)}</span></div>
+      <div>EMAIL:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(email)}</span></div>
 
       <div style="height: 14px;"></div>
 
-      <div>DATA ULTIMA ATUALIZACAO:&nbsp;&nbsp;<span style="color:#ff3b4e; font-weight: 700;">${dataUltimaAtualizacao}</span></div>
+      <div>DATA ULTIMA ATUALIZACAO:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">${dataUltimaAtualizacao}</span></div>
 
       <div style="display:grid; grid-template-columns: 46px 215px 1fr 185px 150px; column-gap: 14px; margin-top: 6px;">
         <div style="text-align:center;">N</div>
