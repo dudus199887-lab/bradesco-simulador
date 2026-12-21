@@ -1227,21 +1227,22 @@ Exemplo:
         // ========== EFEITO FOTOGRÁFICO (CARA DE FOTO TIRADA DO MONITOR) ==========
         function aplicarEfeitoFotoPC(src) {
             const W = src.width, H = src.height;
-            const padX = Math.round(W * 0.030);
-            const padTop = Math.round(H * 0.026);
-            const padBottom = Math.round(H * 0.036);
+            const padX = Math.round(W * 0.045);
+            const padTop = Math.round(H * 0.040);
+            const padBottom = Math.round(H * 0.055);
             const outW = W + padX * 2, outH = H + padTop + padBottom;
             const out = document.createElement('canvas');
             out.width = outW; out.height = outH;
             const ctx = out.getContext('2d');
 
-            // ---- Ambiente desfocado ao redor: sala/escritório claro (como na foto) ----
-            const base = ctx.createLinearGradient(0, 0, outW, outH * 0.86);
-            base.addColorStop(0, '#e3e8ee');
-            base.addColorStop(0.26, '#cfd8e2');
-            base.addColorStop(0.55, '#b4c0ce');
-            base.addColorStop(0.80, '#c7ced7');
-            base.addColorStop(1, '#9ba6b4');
+            // ---- Ambiente externo realista: sala/escritório desfocada + mesa de madeira ----
+            // Parede com queda de luz vertical (mais clara em cima, sombra suave embaixo)
+            const base = ctx.createLinearGradient(0, 0, 0, outH);
+            base.addColorStop(0, '#eef1f4');
+            base.addColorStop(0.30, '#d3dae2');
+            base.addColorStop(0.58, '#bcc6d2');
+            base.addColorStop(0.82, '#c3cad3');
+            base.addColorStop(1, '#9aa5b2');
             ctx.fillStyle = base;
             ctx.fillRect(0, 0, outW, outH);
 
@@ -1256,31 +1257,96 @@ Exemplo:
                 ctx.restore();
             };
 
+            // Janela clara à esquerda, bem desfocada, com caixilhos verticais suaves
             ctx.save();
-            ctx.filter = 'blur(24px)';
-            // Parede clara/Janela à esquerda (luz do dia entrando)
-            softBlob(outW * 0.02, outH * 0.10, outW * 0.17, 'rgba(255,255,255,1)', 1.0);
-            // Objeto escuro discreto no meio da lateral esquerda
-            softBlob(outW * 0.012, outH * 0.42, outW * 0.10, 'rgba(72,66,60,1)', 0.55);
-            // Parede bege aquecida à direita
-            softBlob(outW * 0.985, outH * 0.28, outW * 0.16, 'rgba(176,152,134,1)', 0.70);
-            // Objeto quente (mesa/cadeira) no canto inferior esquerdo
-            softBlob(outW * 0.025, outH * 0.72, outW * 0.12, 'rgba(190,150,108,1)', 0.55);
-            // Objeto verde discreto à direita
-            softBlob(outW * 0.985, outH * 0.64, outW * 0.10, 'rgba(112,142,104,1)', 0.32);
+            ctx.filter = 'blur(22px)';
+            ctx.fillStyle = 'rgba(255,255,255,0.95)';
+            ctx.fillRect(-outW * 0.03, outH * 0.02, outW * 0.20, outH * 0.52);
+            ctx.fillStyle = 'rgba(214,219,226,0.65)';
+            ctx.fillRect(outW * 0.03, outH * 0.02, outW * 0.13, outH * 0.52);
+            ctx.fillStyle = 'rgba(118,128,142,0.32)';
+            ctx.fillRect(outW * 0.055, outH * 0.03, outW * 0.011, outH * 0.50);
+            ctx.fillRect(outW * 0.112, outH * 0.03, outW * 0.009, outH * 0.50);
+            ctx.fillStyle = 'rgba(205,200,190,0.45)';
+            ctx.fillRect(-outW * 0.02, outH * 0.50, outW * 0.19, outH * 0.035);
             ctx.restore();
 
-            // Mesa de madeira clara na parte inferior + sombra/reflexo
-            const mesa = ctx.createLinearGradient(0, outH * 0.865, 0, outH);
-            mesa.addColorStop(0, 'rgba(198,166,128,0)');
-            mesa.addColorStop(0.28, 'rgba(198,164,124,0.92)');
-            mesa.addColorStop(0.6, 'rgba(176,140,100,1)');
-            mesa.addColorStop(1, '#8f6f4e');
+            // Painel/parede quente à direita + sombra vertical de canto
+            ctx.save();
+            ctx.filter = 'blur(26px)';
+            ctx.fillStyle = 'rgba(186,158,130,0.50)';
+            ctx.fillRect(outW * 0.86, outH * 0.08, outW * 0.16, outH * 0.50);
+            ctx.fillStyle = 'rgba(96,104,112,0.28)';
+            ctx.fillRect(outW * 0.93, outH * 0.16, outW * 0.032, outH * 0.32);
+            ctx.restore();
+
+            // Objetos fora de foco nas laterais (cadeira escura, caixa/prateleira, planta)
+            ctx.save();
+            ctx.filter = 'blur(18px)';
+            ctx.fillStyle = 'rgba(58,54,50,0.34)';
+            ctx.beginPath();
+            ctx.ellipse(outW * 0.045, outH * 0.47, outW * 0.052, outH * 0.095, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(outW * 0.038, outH * 0.52, outW * 0.014, outH * 0.16);
+            ctx.fillStyle = 'rgba(84,76,68,0.26)';
+            ctx.fillRect(outW * 0.895, outH * 0.50, outW * 0.075, outH * 0.045);
+            ctx.fillRect(outW * 0.91, outH * 0.545, outW * 0.045, outH * 0.07);
+            ctx.fillStyle = 'rgba(102,132,96,0.26)';
+            ctx.beginPath();
+            ctx.ellipse(outW * 0.975, outH * 0.66, outW * 0.045, outH * 0.075, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.filter = 'blur(24px)';
+            softBlob(outW * 0.02, outH * 0.10, outW * 0.17, 'rgba(255,255,255,1)', 0.85);
+            softBlob(outW * 0.012, outH * 0.42, outW * 0.10, 'rgba(72,66,60,1)', 0.45);
+            softBlob(outW * 0.985, outH * 0.28, outW * 0.16, 'rgba(176,152,134,1)', 0.55);
+            softBlob(outW * 0.025, outH * 0.72, outW * 0.12, 'rgba(190,150,108,1)', 0.45);
+            softBlob(outW * 0.985, outH * 0.64, outW * 0.10, 'rgba(112,142,104,1)', 0.26);
+            ctx.restore();
+
+            // Mesa de madeira na parte inferior: gradiente + encontro parede/mesa + veios da madeira
+            const deskTop = outH * 0.845;
+            const mesa = ctx.createLinearGradient(0, deskTop, 0, outH);
+            mesa.addColorStop(0, 'rgba(205,176,140,0.25)');
+            mesa.addColorStop(0.18, 'rgba(201,169,132,0.96)');
+            mesa.addColorStop(0.55, 'rgba(180,144,104,1)');
+            mesa.addColorStop(1, '#8a6a4c');
             ctx.fillStyle = mesa;
-            ctx.fillRect(0, outH * 0.855, outW, outH * 0.145);
+            ctx.fillRect(0, deskTop, outW, outH - deskTop);
+
+            const deskEdge = ctx.createLinearGradient(0, deskTop - outH * 0.012, 0, deskTop + outH * 0.022);
+            deskEdge.addColorStop(0, 'rgba(70,58,44,0)');
+            deskEdge.addColorStop(0.45, 'rgba(70,58,44,0.34)');
+            deskEdge.addColorStop(1, 'rgba(70,58,44,0)');
+            ctx.fillStyle = deskEdge;
+            ctx.fillRect(0, deskTop - outH * 0.012, outW, outH * 0.034);
+
+            let grainSeed = 20261221;
+            const grainRnd = () => { grainSeed = (grainSeed * 1103515245 + 12345) & 0x7fffffff; return grainSeed / 0x7fffffff; };
+            ctx.save();
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 120; i++) {
+                const y0 = deskTop + grainRnd() * (outH - deskTop);
+                const amp = 1 + grainRnd() * 3;
+                const dark = grainRnd() < 0.62;
+                ctx.strokeStyle = dark ? 'rgba(96,70,44,0.10)' : 'rgba(238,205,160,0.10)';
+                ctx.lineWidth = 0.8 + grainRnd() * 2.2;
+                ctx.beginPath();
+                ctx.moveTo(-10, y0);
+                for (let x = 0; x <= outW; x += outW / 6) {
+                    ctx.quadraticCurveTo(x + outW / 12, y0 + (grainRnd() - 0.5) * amp * 2, x + outW / 6, y0 + (grainRnd() - 0.5) * amp);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Reflexo suave da luz da janela sobre a mesa
             ctx.save();
             ctx.filter = 'blur(12px)';
             softBlob(outW * 0.5, outH * 0.985, outW * 0.40, 'rgba(255,235,205,1)', 0.20);
+            softBlob(outW * 0.16, outH * 0.93, outW * 0.20, 'rgba(255,248,232,1)', 0.16);
             ctx.restore();
 
             // ---- Base transparente + reflexos reais sobre o vidro da tela ----
