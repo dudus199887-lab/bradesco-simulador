@@ -703,15 +703,15 @@ Exemplo:
                             </div>
                             <div>
                                 <label class="label-field">Taxa a.a. % (padrão: 6.0%)</label>
-                                <input type="number" id="p_taxa" class="input-field" placeholder="6.0" step="0.1" min="0">
+                                <input type="text" inputmode="decimal" id="p_taxa" class="input-field" value="6.0" placeholder="6.0">
                             </div>
                             <div>
                                 <label class="label-field">Prazo total meses (padrão: 48)</label>
-                                <input type="number" id="p_prazo" class="input-field" placeholder="48" min="6" max="60">
+                                <input type="text" inputmode="numeric" id="p_prazo" class="input-field" value="48" placeholder="48">
                             </div>
                             <div>
                                 <label class="label-field">Carência meses (padrão: 11)</label>
-                                <input type="number" id="p_carencia" class="input-field" placeholder="11" min="0" max="24">
+                                <input type="text" inputmode="numeric" id="p_carencia" class="input-field" value="11" placeholder="11">
                             </div>
                         </div>`;
                     break;
@@ -725,11 +725,11 @@ Exemplo:
                             </div>
                             <div>
                                 <label class="label-field">Taxa a.m. % (padrão: 2.1%)</label>
-                                <input type="number" id="p_taxa" class="input-field" placeholder="2.1" step="0.01" min="0">
+                                <input type="text" inputmode="decimal" id="p_taxa" class="input-field" value="2.1" placeholder="2.1">
                             </div>
                             <div>
                                 <label class="label-field">Prazo meses (padrão: 24)</label>
-                                <input type="number" id="p_prazo" class="input-field" placeholder="24" min="6" max="60">
+                                <input type="text" inputmode="numeric" id="p_prazo" class="input-field" value="24" placeholder="24">
                             </div>
                             <div class="md:col-span-3">
                                 <label class="label-field">Sistema (padrão: Price)</label>
@@ -750,11 +750,11 @@ Exemplo:
                             </div>
                             <div>
                                 <label class="label-field">Taxa a.m. % (padrão: 1.5%)</label>
-                                <input type="number" id="p_taxa" class="input-field" placeholder="1.5" step="0.01" min="0">
+                                <input type="text" inputmode="decimal" id="p_taxa" class="input-field" value="1.5" placeholder="1.5">
                             </div>
                             <div>
                                 <label class="label-field">Prazo médio dias (padrão: 30)</label>
-                                <input type="number" id="p_prazo" class="input-field" placeholder="30" min="1" max="180">
+                                <input type="text" inputmode="numeric" id="p_prazo" class="input-field" value="30" placeholder="30">
                             </div>
                         </div>`;
                     break;
@@ -776,11 +776,11 @@ Exemplo:
                             </div>
                             <div>
                                 <label class="label-field">Taxa Conta Garantida a.m. % (padrão: 1.8%)</label>
-                                <input type="number" id="p_taxaCC" class="input-field" placeholder="1.8" step="0.01" min="0">
+                                <input type="text" inputmode="decimal" id="p_taxaCC" class="input-field" value="1.8" placeholder="1.8">
                             </div>
                             <div>
                                 <label class="label-field">Taxa Cheque Especial a.m. % (padrão: 8.5%)</label>
-                                <input type="number" id="p_taxaCE" class="input-field" placeholder="8.5" step="0.01" min="0">
+                                <input type="text" inputmode="decimal" id="p_taxaCE" class="input-field" value="8.5" placeholder="8.5">
                             </div>
                         </div>`;
                     break;
@@ -790,6 +790,10 @@ Exemplo:
         }
 
         // ========== GERAÇÃO DE CONTEÚDO PDF ==========
+        function parseDecimalBR(v, fallback) {
+            const n = parseFloat(String(v ?? '').replace(/[^0-9,.-]/g, '').replace(',', '.'));
+            return (isFinite(n) && n > 0) ? n : fallback;
+        }
         function getParametrosCustomizados(tipo) {
             const capital = dadosEmpresa.capital || 30000;
             const params = {};
@@ -797,27 +801,27 @@ Exemplo:
             switch (tipo) {
                 case 'pronampe':
                     params.valor = parseCurrency(document.getElementById('p_valor')?.value) || Math.min(capital * 3, 150000);
-                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 6.0;
-                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 48;
-                    params.carencia = parseInt(document.getElementById('p_carencia')?.value) || 11;
+                    params.taxa = parseDecimalBR(document.getElementById('p_taxa')?.value, 6.0);
+                    params.prazo = parseInt(parseDecimalBR(document.getElementById('p_prazo')?.value, 48)) || 48;
+                    params.carencia = parseInt(parseDecimalBR(document.getElementById('p_carencia')?.value, 11)) || 11;
                     break;
                 case 'capitalgiro':
                     params.valor = parseCurrency(document.getElementById('p_valor')?.value) || capital * 2;
-                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 2.1;
-                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 24;
+                    params.taxa = parseDecimalBR(document.getElementById('p_taxa')?.value, 2.1);
+                    params.prazo = parseInt(parseDecimalBR(document.getElementById('p_prazo')?.value, 24)) || 24;
                     params.sistema = document.getElementById('p_sistema')?.value || 'price';
                     break;
                 case 'antecipacao':
                     params.valor = parseCurrency(document.getElementById('p_valor')?.value) || capital * 3;
-                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 1.5;
-                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 30;
+                    params.taxa = parseDecimalBR(document.getElementById('p_taxa')?.value, 1.5);
+                    params.prazo = parseInt(parseDecimalBR(document.getElementById('p_prazo')?.value, 30)) || 30;
                     break;
                 case 'credito':
                     params.cc = parseCurrency(document.getElementById('p_cc')?.value) || capital * 0.5;
                     params.ce = parseCurrency(document.getElementById('p_ce')?.value) || capital * 0.2;
                     params.bndes = parseCurrency(document.getElementById('p_bndes')?.value) || capital * 1.5;
-                    params.taxaCC = parseFloat(document.getElementById('p_taxaCC')?.value) || 1.8;
-                    params.taxaCE = parseFloat(document.getElementById('p_taxaCE')?.value) || 8.5;
+                    params.taxaCC = parseDecimalBR(document.getElementById('p_taxaCC')?.value, 1.8);
+                    params.taxaCE = parseDecimalBR(document.getElementById('p_taxaCE')?.value, 8.5);
                     break;
             }
             return params;
