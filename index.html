@@ -1542,6 +1542,32 @@ Exemplo:
                 const sz = rnd() < 0.9 ? 1 : 2;
                 ctx.fillRect(x, y, sz, sz);
             }
+
+            // Moiré/pixels do LCD + manchas suaves no vidro (cara de foto de tela, sem perder a leitura)
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(scrX, scrY, scrW, scrH);
+            ctx.clip();
+            ctx.globalAlpha = 0.045;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 1;
+            const moireStep = 6 * cssToSrc * fit;
+            for (let x = scrX - scrH; x < scrX + scrW; x += moireStep) {
+                ctx.beginPath();
+                ctx.moveTo(x, scrY + scrH);
+                ctx.lineTo(x + scrH * 0.32, scrY);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 0.05;
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 6; i++) {
+                const sx = scrX + rnd() * scrW;
+                const sy = scrY + rnd() * scrH;
+                ctx.beginPath();
+                ctx.ellipse(sx, sy, (26 + rnd() * 54) * cssToSrc * fit, (7 + rnd() * 13) * cssToSrc * fit, (rnd() - 0.5) * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
             ctx.restore();
 
             // ---- Scanlines / moiré sutis ----
@@ -1556,7 +1582,7 @@ Exemplo:
             softened.width = outW; softened.height = outH;
             const sctx = softened.getContext('2d');
             if ('filter' in sctx) {
-                sctx.filter = 'blur(0.7px)';
+                sctx.filter = 'blur(0.85px)';
                 sctx.drawImage(out, 0, 0);
                 sctx.filter = 'none';
                 ctx.clearRect(0, 0, outW, outH);
@@ -1575,13 +1601,21 @@ Exemplo:
                     const xb = x < outW - 1 ? x + 1 : outW - 1;
                     d[i] = copy[row + xr * 4];
                     d[i + 2] = copy[row + xb * 4 + 2];
-                    const n = (Math.random() - 0.5) * 12;
+                    const n = (Math.random() - 0.5) * 14;
                     d[i] = Math.max(0, Math.min(255, d[i] + n));
                     d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
                     d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
                 }
             }
             ctx.putImageData(img, 0, 0);
+
+            // ---- Queda de luz irregular do ambiente (clara no canto da janela, quente na mesa) ----
+            const lightFalloff = ctx.createLinearGradient(0, 0, outW * 0.85, outH);
+            lightFalloff.addColorStop(0, 'rgba(255,255,255,0.055)');
+            lightFalloff.addColorStop(0.45, 'rgba(255,255,255,0)');
+            lightFalloff.addColorStop(1, 'rgba(255,170,90,0.035)');
+            ctx.fillStyle = lightFalloff;
+            ctx.fillRect(0, 0, outW, outH);
 
             // ---- Vinheta + tonalidade de câmera ----
             const vig = ctx.createRadialGradient(outW / 2, outH / 2, Math.min(outW, outH) * 0.34, outW / 2, outH / 2, Math.max(outW, outH) * 0.72);
