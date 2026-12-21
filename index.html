@@ -1518,10 +1518,9 @@ Exemplo:
             const monW = dwM - 12 * cssToSrc * fit;
             const monH = dhM - 52 * cssToSrc * fit;
             const edgeGrad = ctx.createLinearGradient(monX, monY, monX + monW, monY + monH);
-            edgeGrad.addColorStop(0, 'rgba(255,255,255,0.13)');
-            edgeGrad.addColorStop(0.25, 'rgba(255,255,255,0.03)');
-            edgeGrad.addColorStop(0.75, 'rgba(0,0,0,0.10)');
-            edgeGrad.addColorStop(1, 'rgba(255,255,255,0.05)');
+            edgeGrad.addColorStop(0, 'rgba(0,0,0,0)');
+            edgeGrad.addColorStop(0.5, 'rgba(0,0,0,0)');
+            edgeGrad.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.strokeStyle = edgeGrad;
             ctx.lineWidth = Math.max(1.5, W * 0.0008);
             ctx.beginPath();
@@ -1538,7 +1537,7 @@ Exemplo:
                 const insideScreen = x >= scrX && x <= scrX + scrW && y >= scrY && y <= scrY + scrH;
                 if (insideScreen && rnd() < 0.75) continue;
                 ctx.globalAlpha = 0.03 + rnd() * 0.05;
-                ctx.fillStyle = rnd() < 0.5 ? '#ffffff' : '#000000';
+                ctx.fillStyle = '#000000';
                 const sz = rnd() < 0.9 ? 1 : 2;
                 ctx.fillRect(x, y, sz, sz);
             }
@@ -1597,10 +1596,6 @@ Exemplo:
                 const row = y * outW * 4;
                 for (let x = 0; x < outW; x++) {
                     const i = row + x * 4;
-                    const xr = x > 0 ? x - 1 : 0;
-                    const xb = x < outW - 1 ? x + 1 : outW - 1;
-                    d[i] = copy[row + xr * 4];
-                    d[i + 2] = copy[row + xb * 4 + 2];
                     const n = (Math.random() - 0.5) * 14;
                     d[i] = Math.max(0, Math.min(255, d[i] + n));
                     d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
@@ -1608,14 +1603,6 @@ Exemplo:
                 }
             }
             ctx.putImageData(img, 0, 0);
-
-            // ---- Queda de luz irregular do ambiente (clara no canto da janela, quente na mesa) ----
-            const lightFalloff = ctx.createLinearGradient(0, 0, outW * 0.85, outH);
-            lightFalloff.addColorStop(0, 'rgba(255,255,255,0.055)');
-            lightFalloff.addColorStop(0.45, 'rgba(255,255,255,0)');
-            lightFalloff.addColorStop(1, 'rgba(255,170,90,0.035)');
-            ctx.fillStyle = lightFalloff;
-            ctx.fillRect(0, 0, outW, outH);
 
             // ---- Vinheta + tonalidade de câmera ----
             const vig = ctx.createRadialGradient(outW / 2, outH / 2, Math.min(outW, outH) * 0.34, outW / 2, outH / 2, Math.max(outW, outH) * 0.72);
@@ -1767,20 +1754,19 @@ Exemplo:
             const html = `
 <div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
   <!-- Painel do monitor LG: moldura preta fosca com aro inferior e pezinho -->
-  <div style="position: relative; margin: 0 6px; border-radius: 16px 16px 12px 12px; background: #000000; padding: 48px 42px 54px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), inset 0 -1px 0 rgba(255,255,255,0.025), inset 1px 0 0 rgba(255,255,255,0.02), 0 0 0 1px rgba(255,255,255,0.03), 0 12px 30px rgba(0,0,0,0.55); z-index: 2;">
-    <!-- Relevo físico da borda externa do monitor + brilho sutil da luz no canto superior -->
-    <div style="position: absolute; inset: 0; border-radius: 16px 16px 12px 12px; border: 1px solid rgba(255,255,255,0.06); background: linear-gradient(115deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 74%, rgba(255,255,255,0.015) 100%); pointer-events: none;"></div>
-    <div style="position: absolute; top: 1px; left: 26px; right: 26px; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 22%, rgba(255,255,255,0.05) 70%, rgba(255,255,255,0) 100%); pointer-events: none;"></div>
+  <div style="position: relative; margin: 0 6px; border-radius: 16px 16px 12px 12px; background: #000000; padding: 48px 42px 54px; box-shadow: 0 0 0 1px #000000, 0 12px 30px rgba(0,0,0,0.55); z-index: 2;">
+    <!-- Moldura toda preta, sem brilho/reflexo colorido -->
+    <div style="position: absolute; inset: 0; border-radius: 16px 16px 12px 12px; border: 1px solid #000000; pointer-events: none;"></div>
     <!-- Logo LG oficial (símbolo vermelho + LG prata), centralizada no aro preto inferior -->
     <div style="position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); line-height: 0; z-index: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));">
       <svg width="54" height="25" viewBox="0 0 600 275" role="img" aria-label="LG">
-        <path d="m523.76 156.45h31.071v28.903c-5.7021 2.1745-16.894 4.3498-27.504 4.3498-34.368 0-45.797-17.446-45.797-52.874 0-33.811 10.881-53.708 45.216-53.708 19.135 0 29.991 6.004 38.99 17.453l23.741-21.811c-14.497-20.672-39.8-26.937-63.557-26.937-53.413-0.02127-81.498 29.113-81.498 84.721 0 55.332 25.377 85.327 81.212 85.327 25.639 0 50.697-6.5259 64.343-16.09v-80.138h-66.216zm-162.98 30.804h79.071v32.166h-117.23v-165.17h38.162z" fill="#9d9e9e"></path>
-        <path d="m228.04 227.83c49.881-49.881 49.878-130.76-0.00491-180.63-49.883-49.879-130.76-49.885-180.63-0.004909-49.881 49.88-49.878 130.76 0.004909 180.63 49.882 49.883 130.76 49.885 180.63 0.00573z" fill="#a50034"></path>
-        <path d="m98.971 112.6c2.9124-0.0139 5.7553-0.8909 8.1703-2.5197 2.4142-1.628 4.2925-3.935 5.3969-6.6298 1.1052-2.6948 1.3867-5.6571 0.80991-8.5114-0.57757-2.8551-1.9871-5.4747-4.0512-7.5289-2.0649-2.0542-4.6918-3.4515-7.5493-4.0144-2.8568-0.56285-5.8174-0.2667-8.5065 0.85081-2.6899 1.1183-4.9879 3.0073-6.6044 5.4305-1.6165 2.4224-2.4788 5.2693-2.4788 8.1817 0.0041 1.9405 0.39105 3.8614 1.138 5.6522 0.74773 1.7916 1.8399 3.418 3.2151 4.7866 1.376 1.3687 3.0081 2.4534 4.8022 3.1914 1.7949 0.73873 3.7174 1.1159 5.6579 1.111zm135.1 28.96h-64.955v-9.6216h74.475c0.10145 1.8636 0.15217 3.7264 0.15217 5.6121 0 57.936-47.218 104.9-105.45 104.9-58.234 0-105.46-46.935-105.46-104.9 0-57.96 47.211-104.9 105.45-104.9 1.5372 0 3.067 0.03109 4.5895 0.09408v9.5496c-1.5225-0.0679-3.0474-0.10144-4.5756-0.10144-52.931 0-95.856 42.694-95.856 95.348 0 52.655 42.919 95.357 95.856 95.357 51.482 0 93.54-40.395 95.766-91.07zm-65.103 40.085h-26.104v-98.073h-9.651v107.76h9.6731v-0.0646h26.104z" fill="#ffffff"></path>
+        <path d="m523.76 156.45h31.071v28.903c-5.7021 2.1745-16.894 4.3498-27.504 4.3498-34.368 0-45.797-17.446-45.797-52.874 0-33.811 10.881-53.708 45.216-53.708 19.135 0 29.991 6.004 38.99 17.453l23.741-21.811c-14.497-20.672-39.8-26.937-63.557-26.937-53.413-0.02127-81.498 29.113-81.498 84.721 0 55.332 25.377 85.327 81.212 85.327 25.639 0 50.697-6.5259 64.343-16.09v-80.138h-66.216zm-162.98 30.804h79.071v32.166h-117.23v-165.17h38.162z" fill="#000000></path>
+        <path d="m228.04 227.83c49.881-49.881 49.878-130.76-0.00491-180.63-49.883-49.879-130.76-49.885-180.63-0.004909-49.881 49.88-49.878 130.76 0.004909 180.63 49.882 49.883 130.76 49.885 180.63 0.00573z" fill="#000000></path>
+        <path d="m98.971 112.6c2.9124-0.0139 5.7553-0.8909 8.1703-2.5197 2.4142-1.628 4.2925-3.935 5.3969-6.6298 1.1052-2.6948 1.3867-5.6571 0.80991-8.5114-0.57757-2.8551-1.9871-5.4747-4.0512-7.5289-2.0649-2.0542-4.6918-3.4515-7.5493-4.0144-2.8568-0.56285-5.8174-0.2667-8.5065 0.85081-2.6899 1.1183-4.9879 3.0073-6.6044 5.4305-1.6165 2.4224-2.4788 5.2693-2.4788 8.1817 0.0041 1.9405 0.39105 3.8614 1.138 5.6522 0.74773 1.7916 1.8399 3.418 3.2151 4.7866 1.376 1.3687 3.0081 2.4534 4.8022 3.1914 1.7949 0.73873 3.7174 1.1159 5.6579 1.111zm135.1 28.96h-64.955v-9.6216h74.475c0.10145 1.8636 0.15217 3.7264 0.15217 5.6121 0 57.936-47.218 104.9-105.45 104.9-58.234 0-105.46-46.935-105.46-104.9 0-57.96 47.211-104.9 105.45-104.9 1.5372 0 3.067 0.03109 4.5895 0.09408v9.5496c-1.5225-0.0679-3.0474-0.10144-4.5756-0.10144-52.931 0-95.856 42.694-95.856 95.348 0 52.655 42.919 95.357 95.856 95.357 51.482 0 93.54-40.395 95.766-91.07zm-65.103 40.085h-26.104v-98.073h-9.651v107.76h9.6731v-0.0646h26.104z" fill="#000000"></path>
       </svg>
     </div>
     <!-- Tela do monitor -->
-    <div style="position: relative; border-radius: 8px 8px 4px 4px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #081a31 0%, #041226 38%, #020d1d 72%, #010914 100%); border: 6px solid #000000; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 1px 3px rgba(255,255,255,0.04), 0 0 0 1px #000000, 0 1px 0 rgba(255,255,255,0.03);">
+    <div style="position: relative; border-radius: 8px 8px 4px 4px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #081a31 0%, #041226 38%, #020d1d 72%, #010914 100%); border: 6px solid #000000; box-shadow: 0 0 0 1px #000000;">
       <!-- BARRA SUPERIOR -->
       <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #223c6e 0%, #1d3461 50%, #152949 100%); padding: 6px 126px 6px 22px; border-bottom: 1.5px solid #d23a45; box-shadow: 0 1px 5px rgba(210,58,69,0.35);">
         <div style="display: flex; align-items: center; gap: 15px;">
@@ -1867,14 +1853,14 @@ Exemplo:
     <!-- Sombra de contato suave da base sobre a mesa -->
     <div style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 340px; height: 26px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.28) 45%, rgba(0,0,0,0) 72%);"></div>
     <!-- Pescoço do suporte com sombreado lateral (largura moderada, sai de trás do monitor) -->
-    <div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 76px; height: 40px; background: linear-gradient(90deg, #14171b 0%, #3a414a 38%, #23272e 62%, #101216 100%); border: 1px solid #050607; border-radius: 5px 5px 2px 2px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -6px 8px rgba(0,0,0,0.35);">
-      <div style="position: absolute; top: 3px; bottom: 4px; left: 30%; width: 1px; background: rgba(255,255,255,0.14);"></div>
-      <div style="position: absolute; top: 3px; bottom: 4px; right: 28%; width: 1px; background: rgba(0,0,0,0.45);"></div>
+    <div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 76px; height: 40px; background: #000000; border: 1px solid #000000; border-radius: 5px 5px 2px 2px;">
+      <div style="position: absolute; top: 3px; bottom: 4px; left: 30%; width: 1px; background: #000000;"></div>
+      <div style="position: absolute; top: 3px; bottom: 4px; right: 28%; width: 1px; background: #000000;"></div>
     </div>
     <!-- Base larga do suporte sobre a mesa, com topo iluminado e borda frontal -->
-    <div style="position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 285px; height: 26px; background: radial-gradient(ellipse at 50% 28%, #454c56 0%, #272c33 42%, #15181d 78%, #0d0f12 100%); border: 1px solid #050607; border-radius: 14px; box-shadow: inset 0 1px 2px rgba(255,255,255,0.14), inset 0 -3px 5px rgba(0,0,0,0.55), 0 4px 10px rgba(0,0,0,0.45);">
-      <div style="margin: 4px auto 0; width: 240px; height: 9px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 60%, rgba(255,255,255,0) 100%); border: 1px solid rgba(0,0,0,0.22);"></div>
-      <div style="margin: 2px auto 0; width: 220px; height: 2px; border-radius: 2px; background: rgba(255,255,255,0.07);"></div>
+    <div style="position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 285px; height: 26px; background: #000000; border: 1px solid #000000; border-radius: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.45);">
+      <div style="margin: 4px auto 0; width: 240px; height: 9px; border-radius: 50%; background: #000000; border: 1px solid #000000;"></div>
+      <div style="margin: 2px auto 0; width: 220px; height: 2px; border-radius: 2px; background: #000000;"></div>
     </div>
   </div>
 </div>`;
