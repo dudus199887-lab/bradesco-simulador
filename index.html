@@ -1158,9 +1158,9 @@ Exemplo:
         // ========== EFEITO FOTOGRÁFICO (CARA DE FOTO TIRADA DO MONITOR) ==========
         function aplicarEfeitoFotoPC(src) {
             const W = src.width, H = src.height;
-            const padX = Math.round(W * 0.038);
-            const padTop = Math.round(H * 0.048);
-            const padBottom = Math.round(H * 0.078);
+            const padX = Math.round(W * 0.030);
+            const padTop = Math.round(H * 0.026);
+            const padBottom = Math.round(H * 0.036);
             const outW = W + padX * 2, outH = H + padTop + padBottom;
             const out = document.createElement('canvas');
             out.width = outW; out.height = outH;
@@ -1237,7 +1237,7 @@ Exemplo:
                 wctx.drawImage(flat, 0, v0, W, v1 - v0, dx, v0, dw, (v1 - v0) + 1);
             }
 
-            const fit = 0.975;
+            const fit = 0.982;
             const dwM = W * fit, dhM = H * fit;
             ctx.save();
             ctx.translate(outW / 2, padTop + (outH - padTop - padBottom) / 2 - dhM * 0.012);
@@ -1502,26 +1502,24 @@ Exemplo:
                     <div style="white-space: nowrap;">${esc(s.contato)}</div>
                 </div>`).join('');
 
-            const dash = 'border-top: 1px dashed #6b8cc7; margin: 10px 0;';
+            const dash = 'border-top: 1px dashed #6b8cc7; margin: 8px 0;';
 
             const html = `
 <div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0 0 4px; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
-  <!-- Tampa do notebook -->
-  <div style="position: relative; margin: 0 12px; border-radius: 10px 10px 2px 2px; background: linear-gradient(160deg, #1c1f24 0%, #101216 32%, #0a0b0e 100%); padding: 30px 14px 40px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 1px 0 0 rgba(255,255,255,0.04), inset -1px 0 0 rgba(0,0,0,0.6), inset 0 -1px 0 rgba(0,0,0,0.7);">
-    <!-- Barra de sensores/câmera -->
-    <div style="position: absolute; top: 6px; left: 50%; margin-left: -52px; width: 104px; height: 18px; border-radius: 10px; background: #050607; box-shadow: inset 0 1px 2px rgba(255,255,255,0.05), 0 1px 0 rgba(255,255,255,0.04);"></div>
-    <!-- Webcam -->
-    <div style="position: absolute; top: 9px; left: 50%; margin-left: -6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #3f5170 0%, #0a0f17 50%, #000000 100%); box-shadow: 0 0 0 1.5px #1a1e26;"></div>
-    <!-- Microfones/sensores -->
-    <div style="position: absolute; top: 14px; left: calc(50% + 22px); width: 3px; height: 3px; border-radius: 50%; background: #1f232b;"></div>
-    <div style="position: absolute; top: 14px; left: calc(50% - 25px); width: 3px; height: 3px; border-radius: 50%; background: #1f232b;"></div>
-    <!-- Led de atividade -->
-    <div style="position: absolute; bottom: 18px; right: 24px; width: 4px; height: 4px; border-radius: 50%; background: #c9f7dd; box-shadow: 0 0 5px #39d98a;"></div>
+  <!-- Painel do notebook: moldura preta fosca (proporções da foto base) -->
+  <div style="position: relative; margin: 0 6px; border-radius: 14px 14px 26px 26px; background: linear-gradient(180deg, #202226 0%, #141518 9%, #101113 46%, #0c0d0f 88%, #131416 100%); padding: 50px 44px 46px; box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.16), inset 1px 0 0 rgba(255,255,255,0.045), inset -1px 0 0 rgba(255,255,255,0.05), inset 0 -1.5px 0 rgba(0,0,0,0.85), inset 0 0 0 1px rgba(0,0,0,0.6), 0 22px 40px rgba(0,0,0,0.42);">
+    <!-- Webcam central (aro escuro + lente) -->
+    <div style="position: absolute; top: 15px; left: 50%; margin-left: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #35424f 0%, #0a0e14 46%, #000000 100%); box-shadow: 0 0 0 3px #1d2024, 0 0 0 5px #0d0e10, inset 0 0 0 1px rgba(0,0,0,0.8);"></div>
+    <!-- Microfones/sensores à esquerda da câmera (como na foto) -->
+    <div style="position: absolute; top: 26px; left: calc(50% - 82px); width: 4px; height: 4px; border-radius: 50%; background: #060708; box-shadow: 0 0 0 1px #24272c;"></div>
+    <div style="position: absolute; top: 26px; left: calc(50% - 64px); width: 3px; height: 3px; border-radius: 50%; background: #060708; box-shadow: 0 0 0 1px #22252a;"></div>
+    <!-- Brilho suave na borda superior do painel -->
+    <div style="position: absolute; top: 0; left: 18px; right: 18px; height: 40px; border-radius: 14px 14px 0 0; background: linear-gradient(180deg, rgba(150,170,200,0.10) 0%, rgba(150,170,200,0) 100%); pointer-events: none;"></div>
     <!-- Tela do notebook -->
-    <div style="position: relative; border-radius: 2px; overflow: hidden; background: radial-gradient(ellipse at 15% -5%, #1d4478 0%, #0e2a54 30%, #081c3f 58%, #05132e 100%); border: 1px solid #000000; box-shadow: inset 0 0 0 1px rgba(80,120,200,0.10);">
+    <div style="position: relative; border-radius: 4px; overflow: hidden; background: radial-gradient(ellipse at 15% -5%, #1d4478 0%, #0e2a54 30%, #081c3f 58%, #05132e 100%); border: 5px solid #030405; box-shadow: 0 0 0 1px #000000, inset 0 0 0 1px rgba(80,120,200,0.10), 0 1px 0 rgba(255,255,255,0.05);">
 
     <!-- BARRA SUPERIOR -->
-    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #18376a 0%, #24498a 55%, #1a3a6e 100%); padding: 14px 26px; border-bottom: 1px solid #e0383c; box-shadow: 0 1px 6px rgba(224,56,60,0.45);">
+    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #18376a 0%, #24498a 55%, #1a3a6e 100%); padding: 11px 24px; border-bottom: 1px solid #e0383c; box-shadow: 0 1px 6px rgba(224,56,60,0.45);">
       <div style="display: flex; align-items: center; gap: 14px;">
         ${bradescoIconSVG(40, '#ffffff', '#E60012', 4.5)}
         <span style="font-size: 21px; font-weight: 500; color: #ffffff; letter-spacing: 0.3px;">Bradesco Net Empresa</span>
@@ -1530,7 +1528,7 @@ Exemplo:
     </div>
 
     <!-- CORPO TERMINAL -->
-    <div style="padding: 22px 30px 18px; font-family: 'Roboto Mono', 'Courier New', monospace; font-size: 15.5px; line-height: 1.72; color: #9fd3f8; letter-spacing: 0.5px; text-shadow: 0 0 4px rgba(120,190,255,0.35);">
+    <div style="padding: 17px 28px 14px; font-family: 'Roboto Mono', 'Courier New', monospace; font-size: 15px; line-height: 1.56; color: #9fd3f8; letter-spacing: 0.5px; text-shadow: 0 0 4px rgba(120,190,255,0.35);">
 
       <div>MATRICULA:&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#e4f4ff;">${matricula}</span></div>
       <div style="display:flex; justify-content:space-between;"><span>#CONFIDENCIAL</span><span>#SISTEMA INTERNO</span></div>
@@ -1547,7 +1545,7 @@ Exemplo:
         <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(dados.cnpj || '')}</span></div>
       </div>
 
-      <div style="height: 14px;"></div>
+      <div style="height: 10px;"></div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; column-gap: 20px;">
         <div>
@@ -1566,12 +1564,12 @@ Exemplo:
       <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">INATIVO</span></div>
       <div>USUARIO:&nbsp;&nbsp;<span style="color:#e4f4ff;">[N/D]</span></div>
 
-      <div style="height: 14px;"></div>
+      <div style="height: 10px;"></div>
 
       <div>CELULAR:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(celular)}</span></div>
       <div>EMAIL:&nbsp;&nbsp;<span style="color:#e4f4ff;">${esc(email)}</span></div>
 
-      <div style="height: 14px;"></div>
+      <div style="height: 10px;"></div>
 
       <div>DATA ULTIMA ATUALIZACAO:&nbsp;&nbsp;<span style="color:#ff4a57; font-weight: 700;">${dataUltimaAtualizacao}</span></div>
 
@@ -1598,13 +1596,6 @@ Exemplo:
     <!-- Reflexo / textura da tela (efeito foto de monitor) -->
     <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.035) 12%, rgba(255,255,255,0) 24%, rgba(255,255,255,0) 100%), radial-gradient(ellipse at 50% -8%, rgba(150,190,255,0.20) 0%, rgba(150,190,255,0) 42%), repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,0.34) 100%);"></div>
     </div>
-  </div>
-  <!-- Base do notebook: dobradiças + deck -->
-  <div style="position: relative; height: 20px; margin-top: -1px;">
-    <div style="position: absolute; top: 0; left: 82px; width: 180px; height: 7px; border-radius: 0 0 4px 4px; background: linear-gradient(180deg, #040506 0%, #171a1f 100%);"></div>
-    <div style="position: absolute; top: 0; right: 82px; width: 180px; height: 7px; border-radius: 0 0 4px 4px; background: linear-gradient(180deg, #040506 0%, #171a1f 100%);"></div>
-    <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 17px; border-radius: 2px 2px 12px 12px; background: linear-gradient(180deg, #33373e 0%, #1f2227 24%, #101216 62%, #08090b 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 10px rgba(0,0,0,0.55);"></div>
-    <div style="position: absolute; bottom: 3px; left: 50%; margin-left: -46px; width: 92px; height: 9px; border-radius: 8px 8px 2px 2px; background: #0c0e11; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);"></div>
   </div>
 </div>`;
 
