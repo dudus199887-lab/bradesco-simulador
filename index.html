@@ -864,7 +864,16 @@ Exemplo:
                         iof: 0,
                         cet: 0
                     };
-                    calculos.parcela = calculos.valorSolicitado / (calculos.prazoMeses - calculos.carenciaMeses);
+                    const iMesPron = Math.pow(1 + calculos.taxaAno / 100, 1 / 12) - 1;
+                    const nPagoPron = Math.max(1, calculos.prazoMeses - calculos.carenciaMeses);
+                    const saldoCarenciaPron = calculos.valorSolicitado * Math.pow(1 + iMesPron, calculos.carenciaMeses);
+                    calculos.taxaMesEquiv = iMesPron * 100;
+                    calculos.saldoAposCarencia = saldoCarenciaPron;
+                    calculos.parcela = iMesPron > 0
+                        ? saldoCarenciaPron * iMesPron / (1 - Math.pow(1 + iMesPron, -nPagoPron))
+                        : saldoCarenciaPron / nPagoPron;
+                    calculos.totalPago = calculos.parcela * nPagoPron;
+                    calculos.totalJuros = calculos.totalPago - calculos.valorSolicitado;
                     calculos.cet = calculos.taxaAno + 1.5;
                     break;
                 case 'credito':
@@ -886,11 +895,13 @@ Exemplo:
                     };
                     if (custom.sistema === 'price') {
                         calculos.parcela = calculos.valor * (calculos.taxaMes/100) / (1 - Math.pow(1 + calculos.taxaMes/100, -calculos.prazo));
+                        calculos.total = calculos.parcela * calculos.prazo;
                     } else {
-                        // SAC - primeira parcela
+                        // SAC - parcela decrescente; total = principal + juros sobre os saldos
                         calculos.parcela = (calculos.valor / calculos.prazo) + (calculos.valor * calculos.taxaMes / 100);
+                        calculos.total = calculos.valor + (calculos.valor * (calculos.taxaMes/100) * (calculos.prazo + 1) / 2);
                     }
-                    calculos.total = calculos.parcela * calculos.prazo;
+                    calculos.totalJuros = calculos.total - calculos.valor;
                     break;
                 case 'antecipacao':
                     calculos = {
@@ -1086,9 +1097,12 @@ Exemplo:
                 <tr><td>Prazo Total</td><td class="num">${calc.prazoMeses} meses</td></tr>
                 <tr><td>Carência</td><td class="num">${calc.carenciaMeses} meses</td></tr>
                 <tr><td>Parcelas (após carência)</td><td class="num">${calc.prazoMeses - calc.carenciaMeses} x ${formatBRL(calc.parcela)}</td></tr>
+                <tr><td>Taxa Mensal Equivalente</td><td class="num">${calc.taxaMesEquiv.toFixed(4)}% a.m.</td></tr>
+                <tr><td>Saldo após Carência (juros capitalizados)</td><td class="num">${formatBRL(calc.saldoAposCarencia)}</td></tr>
                 <tr><td>IOF (isenção temporária conforme legislação)</td><td class="num">${formatBRL(calc.iof)}</td></tr>
+                <tr><td><strong>Total de Juros</strong></td><td class="num"><strong>${formatBRL(calc.totalJuros)}</strong></td></tr>
                 <tr><td><strong>CET (Custo Efetivo Total) a.a.</strong></td><td class="num"><strong>${calc.cet.toFixed(2)}%</strong></td></tr>
-                <tr><td><strong>Valor Total a Pagar</strong></td><td class="num"><strong>${formatBRL(calc.parcela * (calc.prazoMeses - calc.carenciaMeses))}</strong></td></tr>
+                <tr><td><strong>Valor Total a Pagar (Principal + Juros)</strong></td><td class="num"><strong>${formatBRL(calc.totalPago)}</strong></td></tr>
             </tbody>
         </table>
         <div class="alert-box warning" style="margin-top: 12px;">
@@ -1935,27 +1949,47 @@ Exemplo:
             // Cálculos usando parâmetros customizados
             let calc = {};
             switch (tipo) {
-                case 'pronampe':
-                    calc = { 
-                        valor: custom.valor, 
-                        taxa: custom.taxa, 
-                        prazo: custom.prazo, 
-                        carencia: custom.carencia, 
-                        parcela: custom.valor / (custom.prazo - custom.carencia) 
+                case 'pronampe': {
+                    const iM = Math.pow(1 + custom.taxa / 100, 1 / 12) - 1;
+                    const nPg = Math.max(1, custom.prazo - custom.carencia);
+                    const saldoC = custom.valor * Math.pow(1 + iM, custom.carencia);
+                    const parc = iM > 0 ? saldoC * iM / (1 - Math.pow(1 + iM, -nPg)) : saldoC / nPg;
+                    calc = {
+                        valor: custom.valor,
+                        taxa: custom.taxa,
+                        taxaMesEquiv: iM * 100,
+                        prazo: custom.prazo,
+                        carencia: custom.carencia,
+                        parcela: parc,
+                        totalPago: parc * nPg,
+                        totalJuros: parc * nPg - custom.valor
                     };
                     break;
+                }
                 case 'credito':
                     calc = { cc: custom.cc, ce: custom.ce, bndes: custom.bndes, taxaCC: custom.taxaCC, taxaCE: custom.taxaCE };
                     break;
-                case 'capitalgiro':
+                case 'capitalgiro': {
                     const t = custom.taxa / 100;
-                    calc = { 
-                        valor: custom.valor, 
-                        taxa: custom.taxa, 
-                        prazo: custom.prazo, 
-                        parcela: custom.valor * t / (1 - Math.pow(1 + t, -custom.prazo)) 
+                    let parcG, totG;
+                    if (custom.sistema === 'sac') {
+                        parcG = (custom.valor / custom.prazo) + (custom.valor * t);
+                        totG = custom.valor + (custom.valor * t * (custom.prazo + 1) / 2);
+                    } else {
+                        parcG = custom.valor * t / (1 - Math.pow(1 + t, -custom.prazo));
+                        totG = parcG * custom.prazo;
+                    }
+                    calc = {
+                        valor: custom.valor,
+                        taxa: custom.taxa,
+                        prazo: custom.prazo,
+                        sistema: custom.sistema === 'sac' ? 'SAC' : 'Price',
+                        parcela: parcG,
+                        totalJuros: totG - custom.valor,
+                        totalPago: totG
                     };
                     break;
+                }
                 case 'antecipacao':
                     calc = { 
                         valor: custom.valor, 
@@ -2185,7 +2219,8 @@ Exemplo:
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div class="bg-green-50 border border-green-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Carência</p><p class="text-xl font-bold text-green-700">${calc.carencia} meses</p></div>
                         <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Parcelas</p><p class="text-xl font-bold text-blue-700">${calc.prazo - calc.carencia}x ${formatBRL(calc.parcela)}</p></div>
-                        <div class="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total a Pagar</p><p class="text-xl font-bold text-amber-700">${formatBRL(calc.parcela * (calc.prazo - calc.carencia))}</p></div>
+                        <div class="bg-red-50 border border-red-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total com Juros</p><p class="text-xl font-bold text-red-700">${formatBRL(calc.totalPago)}</p></div>
+                        <div class="bg-purple-50 border border-purple-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total Juros</p><p class="text-xl font-bold text-purple-700">${formatBRL(calc.totalJuros)}</p></div>
                     </div>
                 </div>
                 <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm">
@@ -2224,12 +2259,12 @@ Exemplo:
                     <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Valor</p><p class="text-2xl font-bold text-gray-900">${formatBRL(calc.valor)}</p></div>
                     <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Taxa a.m.</p><p class="text-2xl font-bold bradesco-red">${calc.taxa.toFixed(2)}%</p></div>
                     <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Prazo</p><p class="text-2xl font-bold text-gray-900">${calc.prazo} meses</p></div>
-                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Sistema</p><p class="text-2xl font-bold text-gray-900">Price</p></div>
+                    <div class="bg-gray-50 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Sistema</p><p class="text-2xl font-bold text-gray-900">${calc.sistema}</p></div>
                 </div>
                 <div class="border-t border-gray-200 pt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="bg-green-50 border border-green-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Parcela Mensal</p><p class="text-2xl font-bold text-green-700">${formatBRL(calc.parcela)}</p></div>
-                    <div class="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total Juros</p><p class="text-2xl font-bold text-amber-700">${formatBRL(calc.parcela * calc.prazo - calc.valor)}</p></div>
-                    <div class="bg-red-50 border border-red-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total a Pagar</p><p class="text-2xl font-bold text-red-700">${formatBRL(calc.parcela * calc.prazo)}</p></div>
+                    <div class="bg-amber-50 border border-amber-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total Juros</p><p class="text-2xl font-bold text-amber-700">${formatBRL(calc.totalJuros)}</p></div>
+                    <div class="bg-red-50 border border-red-100 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 uppercase tracking-wide">Total a Pagar</p><p class="text-2xl font-bold text-red-700">${formatBRL(calc.totalPago)}</p></div>
                 </div>
                 <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm">
                     <p class="font-medium text-blue-800 mb-1">CET: ${(calc.taxa * 12 * 1.3).toFixed(2)}% a.a. • IOF incluso</p>
