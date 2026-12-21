@@ -1396,31 +1396,16 @@ Exemplo:
 
             fctx.restore(); // fim do clip da tela
 
-            // ---- Perspectiva (topo mais estreito) + leve inclinação ----
-            const warped = document.createElement('canvas');
-            warped.width = W; warped.height = H;
-            const wctx = warped.getContext('2d');
-            const strips = 420;
-            for (let i = 0; i < strips; i++) {
-                const v0 = (i / strips) * H;
-                const v1 = ((i + 1) / strips) * H;
-                const t = (i + 0.5) / strips;
-                const scale = 0.958 + 0.042 * t;
-                const dw = W * scale;
-                const dx = (W - dw) / 2 + (t - 0.38) * W * 0.016;
-                wctx.drawImage(flat, 0, v0, W, v1 - v0, dx, v0, dw, (v1 - v0) + 1);
-            }
-
+            // ---- Painel reto, sem perspectiva/inclinação (bordas alinhadas) ----
             const fit = 0.982;
             const dwM = W * fit, dhM = H * fit;
             ctx.save();
             ctx.translate(outW / 2, padTop + (outH - padTop - padBottom) / 2 - dhM * 0.012);
-            ctx.rotate(-0.85 * Math.PI / 180);
             ctx.shadowColor = 'rgba(0,0,0,0.72)';
             ctx.shadowBlur = Math.max(30, W * 0.022);
-            ctx.shadowOffsetX = W * 0.006;
+            ctx.shadowOffsetX = 0;
             ctx.shadowOffsetY = H * 0.016;
-            ctx.drawImage(warped, -dwM / 2, -dhM / 2, dwM, dhM);
+            ctx.drawImage(flat, -dwM / 2, -dhM / 2, dwM, dhM);
             ctx.restore();
 
             // ---- Scanlines / moiré sutis ----
