@@ -1273,7 +1273,7 @@ Exemplo:
             const flat = document.createElement('canvas');
             flat.width = W; flat.height = H;
             const fctx = flat.getContext('2d');
-            fctx.fillStyle = '#0e1014';
+            fctx.fillStyle = '#000000';
             fctx.fillRect(0, 0, W, H);
             fctx.drawImage(src, 0, 0);
 
@@ -1612,14 +1612,14 @@ Exemplo:
             const html = `
 <div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
   <!-- Painel do notebook: moldura preta fosca (proporções da foto base) -->
-  <div style="position: relative; margin: 0 6px; border-radius: 12px 12px 26px 26px; background: #08080a; padding: 50px 44px 42px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 22px 40px rgba(0,0,0,0.42);">
-    <!-- Webcam central (aro escuro + lente) -->
-    <div style="position: absolute; top: 15px; left: 50%; margin-left: -11px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #33404e 0%, #090d13 46%, #000000 100%); box-shadow: 0 0 0 3px #1a1d21, 0 0 0 5px #0b0c0e, inset 0 0 0 1px rgba(0,0,0,0.8);"></div>
-    <!-- Microfones/sensores à esquerda da câmera (como na foto) -->
-    <div style="position: absolute; top: 26px; left: calc(50% - 82px); width: 4px; height: 4px; border-radius: 50%; background: #060708; box-shadow: 0 0 0 1px #24272c;"></div>
-    <div style="position: absolute; top: 26px; left: calc(50% - 64px); width: 3px; height: 3px; border-radius: 50%; background: #060708; box-shadow: 0 0 0 1px #22252a;"></div>
+  <div style="position: relative; margin: 0 6px; border-radius: 12px 12px 26px 26px; background: #000000; padding: 50px 44px 42px; box-shadow: none;">
+    <!-- Webcam central (discreta, em preto) -->
+    <div style="position: absolute; top: 15px; left: 50%; margin-left: -11px; width: 22px; height: 22px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 3px #070707, 0 0 0 5px #000000;"></div>
+    <!-- Microfones/sensores à esquerda da câmera (discretos, em preto) -->
+    <div style="position: absolute; top: 26px; left: calc(50% - 82px); width: 4px; height: 4px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #070707;"></div>
+    <div style="position: absolute; top: 26px; left: calc(50% - 64px); width: 3px; height: 3px; border-radius: 50%; background: #000000; box-shadow: 0 0 0 1px #070707;"></div>
     <!-- Tela do notebook -->
-    <div style="position: relative; border-radius: 4px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #081a31 0%, #041226 38%, #020d1d 72%, #010914 100%); border: 5px solid #030405; box-shadow: 0 0 0 1px #000000, inset 0 0 0 1px rgba(70,110,190,0.10), 0 1px 0 rgba(255,255,255,0.05);">
+    <div style="position: relative; border-radius: 4px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #081a31 0%, #041226 38%, #020d1d 72%, #010914 100%); border: 5px solid #000000; box-shadow: none;">
 
     <!-- BARRA SUPERIOR -->
     <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #223c6e 0%, #1d3461 50%, #152949 100%); padding: 6px 126px 6px 22px; border-bottom: 1.5px solid #d23a45; box-shadow: 0 1px 5px rgba(210,58,69,0.35);">
