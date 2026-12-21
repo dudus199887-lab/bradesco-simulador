@@ -114,7 +114,6 @@
                     <p class="text-sm text-gray-600">Acesso restrito. Digite a senha de administrador.</p>
                     <input type="password" id="adminPassword" class="input-field" placeholder="Senha de administrador">
                     <button id="btnAdminLogin" class="btn-primary w-full">Entrar</button>
-                    <p class="text-xs text-gray-500 text-center">Senha padrão: <code class="bg-gray-100 px-1 rounded">bradesco2024</code></p>
                     <p class="text-xs text-gray-400 text-center">Seu acesso admin fica salvo neste navegador.</p>
                 </div>
 
@@ -1284,18 +1283,20 @@ Exemplo:
             softBlob(outW * 0.5, outH * 0.985, outW * 0.40, 'rgba(255,235,205,1)', 0.20);
             ctx.restore();
 
-            // ---- Base opaca + reflexos reais sobre o vidro da tela (antes da perspectiva) ----
+            // ---- Base transparente + reflexos reais sobre o vidro da tela ----
+            // Não preenche o fundo de preto: assim o ambiente/mesa aparece ao redor
+            // do monitor e o pezinho/suporte fica sobre a mesa (não sobre uma faixa preta).
             const flat = document.createElement('canvas');
             flat.width = W; flat.height = H;
             const fctx = flat.getContext('2d');
-            fctx.fillStyle = '#000000';
-            fctx.fillRect(0, 0, W, H);
             fctx.drawImage(src, 0, 0);
 
             // Retângulo da tela dentro do frame capturado (px de captura)
+            // Esquerda/topo: margem 6 + padding 42/48 + borda 6 = 54
+            // Inferior: suporte 52 abaixo do monitor + padding inferior 54 + borda 6 = 112
             const pxPerCss = W / 1300;
-            const sxl = 55 * pxPerCss, sxr = W - 55 * pxPerCss;
-            const syt = 55 * pxPerCss, syb = H - 47 * pxPerCss;
+            const sxl = 54 * pxPerCss, sxr = W - 54 * pxPerCss;
+            const syt = 54 * pxPerCss, syb = H - 112 * pxPerCss;
             const sw = sxr - sxl, sh = syb - syt;
 
             fctx.save();
@@ -1414,14 +1415,65 @@ Exemplo:
             // ---- Painel reto, sem perspectiva/inclinação (bordas alinhadas) com sombra física suave ----
             const fit = 0.982;
             const dwM = W * fit, dhM = H * fit;
+            const panelCx = outW / 2;
+            const panelCy = padTop + (outH - padTop - padBottom) / 2 - dhM * 0.010;
+            const panelX = panelCx - dwM / 2, panelY = panelCy - dhM / 2;
+            const cssToSrc = W / 1300;
+
+            // Sombra de contato do pezinho sobre a mesa (antes de desenhar o painel)
             ctx.save();
-            ctx.translate(outW / 2, padTop + (outH - padTop - padBottom) / 2 - dhM * 0.010);
-            // Sombra suave projetada sobre a mesa, dando profundidade ao notebook
+            const baseY = panelY + dhM - 15 * cssToSrc * fit;
+            const contactGrad = ctx.createRadialGradient(panelCx, baseY, 0, panelCx, baseY, 175 * cssToSrc * fit);
+            contactGrad.addColorStop(0, 'rgba(0,0,0,0.42)');
+            contactGrad.addColorStop(0.55, 'rgba(0,0,0,0.20)');
+            contactGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = contactGrad;
+            ctx.beginPath();
+            ctx.ellipse(panelCx, baseY, 175 * cssToSrc * fit, 20 * cssToSrc * fit, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(panelCx, panelCy);
+            // Sombra suave projetada sobre a mesa, dando profundidade ao monitor
             ctx.shadowColor = 'rgba(0,0,0,0.50)';
             ctx.shadowBlur = Math.max(24, W * 0.018);
             ctx.shadowOffsetX = 0;
             ctx.shadowOffsetY = H * 0.014;
             ctx.drawImage(flat, -dwM / 2, -dhM / 2, dwM, dhM);
+            ctx.restore();
+
+            // ---- Imperfeições fotográficas: brilho de quina, poeira e micro-marcas ----
+            ctx.save();
+            const monX = panelX + 6 * cssToSrc * fit;
+            const monY = panelY;
+            const monW = dwM - 12 * cssToSrc * fit;
+            const monH = dhM - 52 * cssToSrc * fit;
+            const edgeGrad = ctx.createLinearGradient(monX, monY, monX + monW, monY + monH);
+            edgeGrad.addColorStop(0, 'rgba(255,255,255,0.13)');
+            edgeGrad.addColorStop(0.25, 'rgba(255,255,255,0.03)');
+            edgeGrad.addColorStop(0.75, 'rgba(0,0,0,0.10)');
+            edgeGrad.addColorStop(1, 'rgba(255,255,255,0.05)');
+            ctx.strokeStyle = edgeGrad;
+            ctx.lineWidth = Math.max(1.5, W * 0.0008);
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(monX, monY, monW, monH, 16 * cssToSrc * fit);
+            else ctx.rect(monX, monY, monW, monH);
+            ctx.stroke();
+
+            const scrX = panelX + sxl * fit, scrY = panelY + syt * fit, scrW = sw * fit, scrH = sh * fit;
+            let seed = 987654321;
+            const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+            for (let i = 0; i < 240; i++) {
+                const x = monX + rnd() * monW;
+                const y = monY + rnd() * monH;
+                const insideScreen = x >= scrX && x <= scrX + scrW && y >= scrY && y <= scrY + scrH;
+                if (insideScreen && rnd() < 0.75) continue;
+                ctx.globalAlpha = 0.03 + rnd() * 0.05;
+                ctx.fillStyle = rnd() < 0.5 ? '#ffffff' : '#000000';
+                const sz = rnd() < 0.9 ? 1 : 2;
+                ctx.fillRect(x, y, sz, sz);
+            }
             ctx.restore();
 
             // ---- Scanlines / moiré sutis ----
@@ -1612,102 +1664,109 @@ Exemplo:
 
             const html = `
 <div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
-  <!-- Painel do monitor LG: moldura preta fosca com suporte/base -->
-  <div style="position: relative; margin: 0 6px; border-radius: 12px 12px 0 0; background: #050608; padding: 50px 44px 0; box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 12px 30px rgba(0,0,0,0.55);">
-    <!-- Relevo físico da borda externa do monitor -->
-    <div style="position: absolute; inset: 0; border-radius: 12px 12px 0 0; border: 1px solid rgba(255,255,255,0.06); pointer-events: none;"></div>
+  <!-- Painel do monitor LG: moldura preta fosca com aro inferior e pezinho -->
+  <div style="position: relative; margin: 0 6px; border-radius: 16px 16px 12px 12px; background: #000000; padding: 48px 42px 54px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), inset 0 -1px 0 rgba(255,255,255,0.025), inset 1px 0 0 rgba(255,255,255,0.02), 0 0 0 1px rgba(255,255,255,0.03), 0 12px 30px rgba(0,0,0,0.55); z-index: 2;">
+    <!-- Relevo físico da borda externa do monitor + brilho sutil da luz no canto superior -->
+    <div style="position: absolute; inset: 0; border-radius: 16px 16px 12px 12px; border: 1px solid rgba(255,255,255,0.06); background: linear-gradient(115deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 74%, rgba(255,255,255,0.015) 100%); pointer-events: none;"></div>
+    <div style="position: absolute; top: 1px; left: 26px; right: 26px; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.10) 22%, rgba(255,255,255,0.05) 70%, rgba(255,255,255,0) 100%); pointer-events: none;"></div>
+    <!-- Logo LG centralizada no aro preto inferior, efeito serigrafia prateada/acabamento fosco -->
+    <div style="position: absolute; bottom: 21px; left: 50%; transform: translateX(-50%); color: #aeb4bc; font-family: 'Inter','Segoe UI',Arial,sans-serif; font-size: 13px; line-height: 1; font-weight: 800; letter-spacing: 2px; text-indent: 2px; text-transform: uppercase; z-index: 4; text-shadow: 0 -1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.9);">LG</div>
     <!-- Tela do monitor -->
-    <div style="position: relative; border-radius: 6px 6px 0 0; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #0a1e38 0%, #051228 38%, #020c1e 72%, #010814 100%); border: 6px solid #000000; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), 0 0 0 1px #000000;">
-    
-    <!-- Logo LG na borda preta inferior do monitor -->
-    <div style="position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: #8a8f98; font-family: 'Inter','Segoe UI',Arial,sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; z-index: 3; text-shadow: 0 1px 2px rgba(0,0,0,0.8);">LG</div>
-    
-
-    <!-- BARRA SUPERIOR -->
-    <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #223c6e 0%, #1d3461 50%, #152949 100%); padding: 6px 126px 6px 22px; border-bottom: 1.5px solid #d23a45; box-shadow: 0 1px 5px rgba(210,58,69,0.35);">
-      <div style="display: flex; align-items: center; gap: 15px;">
-        ${bradescoIconSVG(46, '#ffffff', '#e0192a', 8)}
-        <span style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; font-size: 23px; font-weight: 500; color: #eaf4ff; letter-spacing: 0.2px;">Bradesco Net Empresa</span>
-      </div>
-      <div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; font-size: 17px; font-weight: 500; color: #e8f2ff; letter-spacing: 0.3px;">${dataHora}</div>
-    </div>
-
-    <!-- CORPO TERMINAL -->
-    <div style="padding: 14px 63px 12px 71px; font-family: 'Nimbus Mono PS', 'Courier New', 'Courier 10 Pitch', Courier, monospace; font-weight: 700; font-size: 17.5px; line-height: 24px; color: #cfe3ee; letter-spacing: 0; text-shadow: 0 0 3px rgba(130,190,255,0.25);">
-
-      <div>MATRICULA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${matricula}</span></div>
-      <div style="display:flex; justify-content:space-between;"><span>#CONFIDENCIAL</span><span>#SISTEMA INTERNO</span></div>
-      <div style="${dash}"></div>
-
-      <div style="display:grid; grid-template-columns: 302px 282px 273px 1fr;">
-        <div>AG:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(agencia)}</span></div>
-        <div>PRODUTO:&nbsp;&nbsp;<span style="color:#b9ecfb;">251</span></div>
-        <div>CONTA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(conta)}</span></div>
-        <div>PAG:&nbsp;&nbsp;<span style="color:#b9ecfb;">001</span></div>
-      </div>
-      <div style="display:flex; justify-content:space-between; gap:24px;">
-        <div style="white-space:nowrap;">NOME:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.razaoSocial || '')}</span></div>
-        <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.cnpj || '')}</span></div>
-      </div>
-
-      <div style="height: 10px;"></div>
-
-      <div style="display:grid; grid-template-columns: 604px 1fr;">
-        <div>
-          <div>ENDERECO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(endereco)}</span></div>
-          <div>CEP:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cep)}</span></div>
-          <div>UF:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(uf || '*****')}</span></div>
-          <div>SITUACAO:&nbsp;&nbsp;<span style="color:#b9ecfb;">INATIVA</span></div>
-          <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#e4646e;">PENDENTE</span></div>
-          <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#e4646e;">INATIVO</span></div>
-          <div>USUARIO:&nbsp;&nbsp;<span style="color:#b9ecfb;">[N/D]</span></div>
+    <div style="position: relative; border-radius: 8px 8px 4px 4px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #081a31 0%, #041226 38%, #020d1d 72%, #010914 100%); border: 6px solid #000000; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 1px 3px rgba(255,255,255,0.04), 0 0 0 1px #000000, 0 1px 0 rgba(255,255,255,0.03);">
+      <!-- BARRA SUPERIOR -->
+      <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #223c6e 0%, #1d3461 50%, #152949 100%); padding: 6px 126px 6px 22px; border-bottom: 1.5px solid #d23a45; box-shadow: 0 1px 5px rgba(210,58,69,0.35);">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          ${bradescoIconSVG(46, '#ffffff', '#e0192a', 8)}
+          <span style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; font-size: 23px; font-weight: 500; color: #eaf4ff; letter-spacing: 0.2px;">Bradesco Net Empresa</span>
         </div>
-        <div>
-          <div>BAIRRO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(bairro)}</span></div>
-          <div>&nbsp;</div>
-          <div>CIDADE:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cidade || '*****')}</span></div>
+        <div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; font-size: 17px; font-weight: 500; color: #e8f2ff; letter-spacing: 0.3px;">${dataHora}</div>
+      </div>
+
+      <!-- CORPO TERMINAL -->
+      <div style="padding: 14px 63px 12px 71px; font-family: 'Nimbus Mono PS', 'Courier New', 'Courier 10 Pitch', Courier, monospace; font-weight: 700; font-size: 17.5px; line-height: 24px; color: #cfe3ee; letter-spacing: 0; text-shadow: 0 0 3px rgba(130,190,255,0.25);">
+
+        <div>MATRICULA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${matricula}</span></div>
+        <div style="display:flex; justify-content:space-between;"><span>#CONFIDENCIAL</span><span>#SISTEMA INTERNO</span></div>
+        <div style="${dash}"></div>
+
+        <div style="display:grid; grid-template-columns: 302px 282px 273px 1fr;">
+          <div>AG:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(agencia)}</span></div>
+          <div>PRODUTO:&nbsp;&nbsp;<span style="color:#b9ecfb;">251</span></div>
+          <div>CONTA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(conta)}</span></div>
+          <div>PAG:&nbsp;&nbsp;<span style="color:#b9ecfb;">001</span></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:24px;">
+          <div style="white-space:nowrap;">NOME:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.razaoSocial || '')}</span></div>
+          <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.cnpj || '')}</span></div>
+        </div>
+
+        <div style="height: 10px;"></div>
+
+        <div style="display:grid; grid-template-columns: 604px 1fr;">
+          <div>
+            <div>ENDERECO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(endereco)}</span></div>
+            <div>CEP:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cep)}</span></div>
+            <div>UF:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(uf || '*****')}</span></div>
+            <div>SITUACAO:&nbsp;&nbsp;<span style="color:#b9ecfb;">INATIVA</span></div>
+            <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#e4646e;">PENDENTE</span></div>
+            <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#e4646e;">INATIVO</span></div>
+            <div>USUARIO:&nbsp;&nbsp;<span style="color:#b9ecfb;">[N/D]</span></div>
+          </div>
+          <div>
+            <div>BAIRRO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(bairro)}</span></div>
+            <div>&nbsp;</div>
+            <div>CIDADE:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cidade || '*****')}</span></div>
+          </div>
+        </div>
+
+        <div style="height: 14px;"></div>
+
+        <div>CELULAR:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(celular)}</span></div>
+        <div>EMAIL:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(email)}</span></div>
+
+        <div style="height: 10px;"></div>
+
+        <div>DATA ULTIMA ATUALIZAÇÃO:&nbsp;&nbsp;<span style="color:#e4646e;">${dataUltimaAtualizacao}</span></div>
+
+        <div style="display:grid; grid-template-columns: 64px 268px 306px 248px 1fr;">
+          <div style="padding-left:5px;">N</div>
+          <div>CARGO</div>
+          <div>NOME</div>
+          <div>CPF</div>
+          <div>CONTATO</div>
+        </div>
+        ${sociosHtml}
+
+        <div style="${dash}"></div>
+        <div>CONS EFETUADA&nbsp;&nbsp;_</div>
+        <div style="${dash}"></div>
+        <div style="display:grid; grid-template-columns: 313px 253px 226px 1fr;">
+          <div>F01 - AJUDA</div>
+          <div>F03 - RETORNAR</div>
+          <div>F04 - MENU</div>
+          <div>F05 - DETALHE</div>
         </div>
       </div>
 
-      <div style="height: 14px;"></div>
-
-      <div>CELULAR:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(celular)}</span></div>
-      <div>EMAIL:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(email)}</span></div>
-
-      <div style="height: 10px;"></div>
-
-      <div>DATA ULTIMA ATUALIZAÇÃO:&nbsp;&nbsp;<span style="color:#e4646e;">${dataUltimaAtualizacao}</span></div>
-
-      <div style="display:grid; grid-template-columns: 64px 268px 306px 248px 1fr;">
-        <div style="padding-left:5px;">N</div>
-        <div>CARGO</div>
-        <div>NOME</div>
-        <div>CPF</div>
-        <div>CONTATO</div>
-      </div>
-      ${sociosHtml}
-
-      <div style="${dash}"></div>
-      <div>CONS EFETUADA&nbsp;&nbsp;_</div>
-      <div style="${dash}"></div>
-      <div style="display:grid; grid-template-columns: 313px 253px 226px 1fr;">
-        <div>F01 - AJUDA</div>
-        <div>F03 - RETORNAR</div>
-        <div>F04 - MENU</div>
-        <div>F05 - DETALHE</div>
-      </div>
+      <!-- Reflexo / textura da tela (efeito foto de monitor) -->
+      <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.015) 10%, rgba(255,255,255,0) 20%), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.28) 100%);"></div>
     </div>
 
-    <!-- Reflexo / textura da tela (efeito foto de monitor) -->
-    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.015) 10%, rgba(255,255,255,0) 20%), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.28) 100%);"></div>
-    </div>
+  </div>
 
-    <!-- Suporte/base do monitor (ponta em T, descansando na mesa) -->
-    <div style="position: absolute; bottom: -42px; left: 50%; transform: translateX(-50%); width: 140px; height: 42px; display: flex; flex-direction: column; align-items: center; z-index: 1;">
-      <!-- Haste central do suporte -->
-      <div style="width: 6px; height: 26px; background: linear-gradient(180deg, #3a3f46 0%, #222529 100%); border-radius: 3px; border: 1px solid #1c1f22; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);"></div>
-      <!-- Base oval do suporte -->
-      <div style="margin-top: 8px; width: 132px; height: 12px; background: linear-gradient(180deg, #2e3339 0%, #1f2327 100%); border-radius: 6px; border: 1px solid #3a3f46; box-shadow: 0 2px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);"></div>
+  <!-- Pezinho/suporte do monitor ABAIXO do painel, descansando sobre a mesa -->
+  <div style="position: relative; height: 54px; margin-top: -2px; z-index: 3;">
+    <!-- Sombra de contato suave da base sobre a mesa -->
+    <div style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 340px; height: 26px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.28) 45%, rgba(0,0,0,0) 72%);"></div>
+    <!-- Pescoço do suporte com sombreado lateral (largura moderada, sai de trás do monitor) -->
+    <div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 76px; height: 40px; background: linear-gradient(90deg, #14171b 0%, #3a414a 38%, #23272e 62%, #101216 100%); border: 1px solid #050607; border-radius: 5px 5px 2px 2px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -6px 8px rgba(0,0,0,0.35);">
+      <div style="position: absolute; top: 3px; bottom: 4px; left: 30%; width: 1px; background: rgba(255,255,255,0.14);"></div>
+      <div style="position: absolute; top: 3px; bottom: 4px; right: 28%; width: 1px; background: rgba(0,0,0,0.45);"></div>
+    </div>
+    <!-- Base larga do suporte sobre a mesa, com topo iluminado e borda frontal -->
+    <div style="position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 285px; height: 26px; background: radial-gradient(ellipse at 50% 28%, #454c56 0%, #272c33 42%, #15181d 78%, #0d0f12 100%); border: 1px solid #050607; border-radius: 14px; box-shadow: inset 0 1px 2px rgba(255,255,255,0.14), inset 0 -3px 5px rgba(0,0,0,0.55), 0 4px 10px rgba(0,0,0,0.45);">
+      <div style="margin: 4px auto 0; width: 240px; height: 9px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 60%, rgba(255,255,255,0) 100%); border: 1px solid rgba(0,0,0,0.22);"></div>
+      <div style="margin: 2px auto 0; width: 220px; height: 2px; border-radius: 2px; background: rgba(255,255,255,0.07);"></div>
     </div>
   </div>
 </div>`;
