@@ -1227,9 +1227,9 @@ Exemplo:
         // ========== EFEITO FOTOGRÁFICO (CARA DE FOTO TIRADA DO MONITOR) ==========
         function aplicarEfeitoFotoPC(src) {
             const W = src.width, H = src.height;
-            const padX = Math.round(W * 0.045);
-            const padTop = Math.round(H * 0.040);
-            const padBottom = Math.round(H * 0.055);
+            const padX = Math.round(W * 0.010);
+            const padTop = Math.round(H * 0.008);
+            const padBottom = Math.round(H * 0.010);
             const outW = W + padX * 2, outH = H + padTop + padBottom;
             const out = document.createElement('canvas');
             out.width = outW; out.height = outH;
@@ -1478,13 +1478,15 @@ Exemplo:
 
             fctx.restore(); // fim do clip da tela
 
-            // ---- Painel reto, sem perspectiva/inclinação (bordas alinhadas) com sombra física suave ----
-            const fit = 0.982;
+            // ---- Painel reto ocupando quase toda a foto; só a pontinha da base aparece embaixo ----
+            const cssToSrc = W / 1300;
+            const fit = (outW * 0.992) / W;
             const dwM = W * fit, dhM = H * fit;
             const panelCx = outW / 2;
-            const panelCy = padTop + (outH - padTop - padBottom) / 2 - dhM * 0.010;
+            const visibleBaseTip = 10 * cssToSrc * fit;
+            const panelBottom = outH - visibleBaseTip + 28 * cssToSrc * fit;
+            const panelCy = panelBottom - dhM / 2;
             const panelX = panelCx - dwM / 2, panelY = panelCy - dhM / 2;
-            const cssToSrc = W / 1300;
 
             // Sombra de contato do pezinho sobre a mesa (antes de desenhar o painel)
             ctx.save();
