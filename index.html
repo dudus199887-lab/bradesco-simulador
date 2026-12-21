@@ -43,6 +43,28 @@
         .pdf-page { width: 210mm; min-height: 297mm; padding: 20mm; background: white; box-sizing: border-box; }
         .pdf-header { border-bottom: 2px solid #E60012; padding-bottom: 10px; margin-bottom: 20px; }
         .pdf-footer { border-top: 1px solid #E0E0E0; padding-top: 10px; margin-top: 20px; font-size: 10px; color: #999; text-align: center; }
+
+        /* Estilo próprio dos modais de admin/login (o @apply do CSS acima não é processado pelo Tailwind CDN) */
+        #modalAdmin .input-field, #modalAddUser .input-field, #modalUserLogin .input-field {
+            width: 100%; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+            font-size: 14px; background: #fff; color: #111827; outline: none; box-sizing: border-box;
+        }
+        #modalAdmin .input-field:focus, #modalAddUser .input-field:focus, #modalUserLogin .input-field:focus {
+            border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.18);
+        }
+        #modalAdmin .label-field, #modalAddUser .label-field, #modalUserLogin .label-field {
+            display: block; font-size: 12px; font-weight: 500; color: #4b5563; margin-bottom: 4px;
+        }
+        #modalAdmin .btn-primary, #modalAddUser .btn-primary, #modalUserLogin .btn-primary {
+            background: #dc2626; color: #fff; font-weight: 600; padding: 10px 20px; border-radius: 8px;
+            border: none; cursor: pointer; font-size: 14px; transition: background-color .15s;
+        }
+        #modalAdmin .btn-primary:hover, #modalAddUser .btn-primary:hover, #modalUserLogin .btn-primary:hover { background: #b91c1c; }
+        #modalAdmin .btn-secondary, #modalAddUser .btn-secondary, #modalUserLogin .btn-secondary {
+            background: #f3f4f6; color: #374151; font-weight: 600; padding: 10px 20px; border-radius: 8px;
+            border: 1px solid #d1d5db; cursor: pointer; font-size: 14px; transition: background-color .15s;
+        }
+        #modalAdmin .btn-secondary:hover, #modalAddUser .btn-secondary:hover, #modalUserLogin .btn-secondary:hover { background: #e5e7eb; }
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen flex flex-col">
@@ -61,8 +83,20 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
+                <div id="sessionInfo" class="hidden items-center gap-2 mr-1">
+                    <span id="sessionUserName" class="text-xs font-medium text-gray-700 max-w-[130px] truncate hidden sm:inline"></span>
+                    <span id="sessionTimer" class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full whitespace-nowrap"></span>
+                    <button id="btnUserLogout" class="text-xs text-gray-400 hover:text-red-600 font-medium" title="Sair da conta">Sair</button>
+                </div>
                 <span class="text-xs text-gray-500 hidden sm:block">v2.0</span>
                 <button id="btnAdmin" class="text-xs text-gray-500 hover:text-red-600 font-medium px-2 py-1" title="Painel Admin">👤 Admin</button>
+            </div>
+        </div>
+        <!-- Aviso de acesso terminando (aparece perto de expirar) -->
+        <div id="accessWarningBanner" class="hidden bg-amber-50 border-t border-amber-300">
+            <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-center gap-2 text-xs sm:text-sm text-amber-900 text-center">
+                <span>⏳</span>
+                <span>Atenção: seu acesso termina em <strong id="accessWarningCountdown" class="font-mono tabular-nums">--:--</strong>. Solicite ao administrador a renovação antes de expirar.</span>
             </div>
         </div>
     </header>
@@ -106,7 +140,7 @@
                             <button id="btnAddUser" class="btn-primary text-sm px-3 py-1.5">+ Adicionar</button>
                         </div>
                         <div id="userList" class="space-y-2 max-h-60 overflow-y-auto"></div>
-                        <p class="text-xs text-gray-500">Usuários aqui podem acessar o simulador. Administrador sempre tem acesso.</p>
+                        <p class="text-xs text-gray-500">Usuários aqui podem acessar o simulador pelo tempo definido. Administrador sempre tem acesso.</p>
                     </div>
 
                     <!-- Configurações -->
@@ -128,13 +162,31 @@
     <div id="modalAddUser" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-xl max-w-sm w-full">
             <div class="flex items-center justify-between p-4 border-b border-gray-200">
-                <h2 class="text-lg font-bold text-gray-900">➕ Adicionar Usuário</h2>
+                <h2 id="modalAddUserTitle" class="text-lg font-bold text-gray-900">➕ Adicionar Usuário</h2>
                 <button id="btnCloseAddUser" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">&times;</button>
             </div>
             <div class="p-4 space-y-3">
                 <input type="text" id="newUserName" class="input-field" placeholder="Nome completo">
                 <input type="email" id="newUserEmail" class="input-field" placeholder="E-mail (login)">
                 <input type="password" id="newUserPass" class="input-field" placeholder="Senha inicial (mín. 6 chars)">
+                <div>
+                    <label class="label-field" for="newUserDuration">Tempo de acesso</label>
+                    <select id="newUserDuration" class="input-field">
+                        <option id="optKeepDuration" value="keep">Manter prazo atual</option>
+                        <option value="1">1 hora</option>
+                        <option value="6">6 horas</option>
+                        <option value="12">12 horas</option>
+                        <option value="24" selected>24 horas (1 dia)</option>
+                        <option value="168">7 dias</option>
+                        <option value="720">30 dias</option>
+                        <option value="custom">Personalizado (data e hora)</option>
+                    </select>
+                    <div id="customExpiryWrap" class="hidden mt-2">
+                        <label class="label-field" for="newUserCustomExpiry">Expira em (data e hora)</label>
+                        <input type="datetime-local" id="newUserCustomExpiry" class="input-field">
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">O acesso será bloqueado automaticamente ao fim do prazo.</p>
+                </div>
                 <div class="flex gap-2">
                     <button id="btnSaveUser" class="btn-primary flex-1 text-sm">Salvar</button>
                     <button id="btnCancelAddUser" class="btn-secondary flex-1 text-sm">Cancelar</button>
@@ -150,11 +202,13 @@
                 <h2 class="text-lg font-bold text-gray-900">🔐 Acesso ao Simulador</h2>
             </div>
             <div class="p-4 space-y-3">
+                <div id="loginNotice" class="hidden rounded-lg border px-3 py-2 text-xs"></div>
                 <p class="text-sm text-gray-600">Digite seu e-mail e senha para acessar.</p>
                 <input type="email" id="userLoginEmail" class="input-field" placeholder="E-mail cadastrado">
                 <input type="password" id="userLoginPass" class="input-field" placeholder="Senha">
                 <button id="btnUserLogin" class="btn-primary w-full">Entrar</button>
                 <p class="text-xs text-gray-500 text-center">Não tem acesso? Contate o administrador.</p>
+                <button id="btnGoAdminFromLogin" class="text-xs text-gray-500 hover:text-red-600 font-medium w-full pt-1">👤 Acesso administrativo</button>
             </div>
         </div>
     </div>
@@ -390,14 +444,15 @@ Exemplo:
                 }
 
                 // ========== UTILITÁRIOS ==========
-        function showToast(msg, type = 'info') {
+        function showToast(msg, type = 'info', duration = 4000) {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
             toast.className = `fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium ${
-                type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600'
+                type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : type === 'warning' ? 'bg-amber-600' : 'bg-blue-600'
             }`;
             toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 4000);
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => toast.classList.add('hidden'), duration);
         }
 
         function formatCNPJ(input) {
@@ -2023,7 +2078,16 @@ Exemplo:
         const ADMIN_STORAGE_KEY = 'bradesco_admin_config';
         const USER_STORAGE_KEY = 'bradesco_users';
         const SESSION_KEY = 'bradesco_session';
+        const ACCESS_BANNER_MS = 10 * 60 * 1000; // banner fixo nos últimos 10 minutos
+        const TOAST_THRESHOLDS = [300000, 60000, 30000]; // avisos: 5 min, 1 min, 30 s
+        let editingUserIndex = -1;
+        let shownWarnings = {};
+        let currentTimerSessionEmail = null;
+        let accessTimerId = null;
 
+        function escapeHtml(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
         function getAdminConfig() {
             const stored = localStorage.getItem(ADMIN_STORAGE_KEY);
             return stored ? JSON.parse(stored) : { password: 'bradesco2024', requireAuth: false };
@@ -2035,44 +2099,288 @@ Exemplo:
         function setSession(user) { sessionStorage.setItem(SESSION_KEY, JSON.stringify(user)); }
         function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
 
+        function isUserExpired(user) {
+            return !!(user && user.expiresAt && Number(user.expiresAt) <= Date.now());
+        }
+        function getValidSessionUser() {
+            const session = getSession();
+            if (!session) return null;
+            const users = getUsers();
+            const user = users.find(u => u.email === session.email && u.password === session.password);
+            if (!user || isUserExpired(user)) return null;
+            return user;
+        }
         function checkAuth() {
             const config = getAdminConfig();
             if (!config.requireAuth) return true;
-            const session = getSession();
-            if (!session) return false;
-            const users = getUsers();
-            const user = users.find(u => u.email === session.email && u.password === session.password);
-            return !!user;
+            return !!getValidSessionUser();
+        }
+        function formatRemaining(ms) {
+            if (ms <= 0) return '0s';
+            const totalSec = Math.ceil(ms / 1000);
+            const d = Math.floor(totalSec / 86400);
+            const h = Math.floor((totalSec % 86400) / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            if (d > 0) return `${d}d ${h}h`;
+            if (h > 0) return `${h}h ${m}min`;
+            if (m > 0) return `${m}min ${String(s).padStart(2, '0')}s`;
+            return `${s}s`;
+        }
+        function formatCountdownCompact(ms) {
+            const totalSec = Math.max(0, Math.ceil(ms / 1000));
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            if (h > 0) return `${h}h ${String(m).padStart(2, '0')}min`;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+        function formatBannerCountdown(ms) {
+            const totalSec = Math.max(0, Math.ceil(ms / 1000));
+            const m = Math.floor(totalSec / 60);
+            const s = totalSec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+        function toLocalDatetimeInputValue(ts) {
+            const d = new Date(ts);
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
-        function showAdminModal() { document.getElementById('modalAdmin').classList.remove('hidden'); document.getElementById('modalAdmin').classList.add('flex'); }
-        function hideAdminModal() { document.getElementById('modalAdmin').classList.add('hidden'); document.getElementById('modalAdmin').classList.remove('flex'); document.getElementById('adminLogin').classList.remove('hidden'); document.getElementById('adminPanel').classList.add('hidden'); document.getElementById('adminPassword').value = ''; }
-        function showAddUserModal() { document.getElementById('modalAddUser').classList.remove('hidden'); document.getElementById('modalAddUser').classList.add('flex'); }
-        function hideAddUserModal() { document.getElementById('modalAddUser').classList.add('hidden'); document.getElementById('modalAddUser').classList.remove('flex'); document.getElementById('newUserName').value = ''; document.getElementById('newUserEmail').value = ''; document.getElementById('newUserPass').value = ''; }
-        function showUserLoginModal() { document.getElementById('modalUserLogin').classList.remove('hidden'); document.getElementById('modalUserLogin').classList.add('flex'); }
-        function hideUserLoginModal() { document.getElementById('modalUserLogin').classList.add('hidden'); document.getElementById('modalUserLogin').classList.remove('flex'); document.getElementById('userLoginEmail').value = ''; document.getElementById('userLoginPass').value = ''; }
+        function showAdminModal() {
+            const modal = document.getElementById('modalAdmin');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function hideAdminModal() {
+            const modal = document.getElementById('modalAdmin');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+            document.getElementById('adminLogin').classList.remove('hidden');
+            document.getElementById('adminPanel').classList.add('hidden');
+            document.getElementById('adminPassword').value = '';
+            if (getAdminConfig().requireAuth && !checkAuth()) showUserLoginModal();
+        }
+        function showAddUserModal() {
+            editingUserIndex = -1;
+            document.getElementById('modalAddUserTitle').textContent = '➕ Adicionar Usuário';
+            document.getElementById('newUserName').value = '';
+            document.getElementById('newUserEmail').value = '';
+            const passInput = document.getElementById('newUserPass');
+            passInput.value = '';
+            passInput.placeholder = 'Senha inicial (mín. 6 chars)';
+            const dur = document.getElementById('newUserDuration');
+            const keepOpt = document.getElementById('optKeepDuration');
+            keepOpt.hidden = true; keepOpt.disabled = true;
+            dur.value = '24';
+            document.getElementById('customExpiryWrap').classList.add('hidden');
+            document.getElementById('newUserCustomExpiry').value = '';
+            const modal = document.getElementById('modalAddUser');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function showEditUserModal(index) {
+            const users = getUsers();
+            const user = users[index];
+            if (!user) return;
+            editingUserIndex = index;
+            document.getElementById('modalAddUserTitle').textContent = '✏️ Editar Usuário';
+            document.getElementById('newUserName').value = user.name || '';
+            document.getElementById('newUserEmail').value = user.email || '';
+            const passInput = document.getElementById('newUserPass');
+            passInput.value = '';
+            passInput.placeholder = 'Nova senha (opcional, mín. 6 chars)';
+            const dur = document.getElementById('newUserDuration');
+            const keepOpt = document.getElementById('optKeepDuration');
+            keepOpt.hidden = false; keepOpt.disabled = false;
+            dur.value = 'keep';
+            document.getElementById('customExpiryWrap').classList.add('hidden');
+            const baseExpiry = user.expiresAt ? Number(user.expiresAt) : Date.now() + 3600000;
+            document.getElementById('newUserCustomExpiry').value = toLocalDatetimeInputValue(baseExpiry);
+            const modal = document.getElementById('modalAddUser');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function hideAddUserModal() {
+            const modal = document.getElementById('modalAddUser');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+            document.getElementById('newUserName').value = '';
+            document.getElementById('newUserEmail').value = '';
+            document.getElementById('newUserPass').value = '';
+            editingUserIndex = -1;
+        }
+        function showUserLoginModal() {
+            const modal = document.getElementById('modalUserLogin');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function hideUserLoginModal() {
+            const modal = document.getElementById('modalUserLogin');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+            document.getElementById('userLoginEmail').value = '';
+            document.getElementById('userLoginPass').value = '';
+        }
+        function setLoginNotice(message, type = 'error') {
+            const el = document.getElementById('loginNotice');
+            if (!message) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+            const styles = {
+                error: 'bg-red-50 border-red-200 text-red-800',
+                warning: 'bg-amber-50 border-amber-200 text-amber-800',
+                info: 'bg-blue-50 border-blue-200 text-blue-800',
+                success: 'bg-green-50 border-green-200 text-green-800'
+            };
+            el.className = 'rounded-lg border px-3 py-2 text-xs ' + (styles[type] || styles.info);
+            el.innerHTML = message;
+        }
+        function resetAccessUi() {
+            const info = document.getElementById('sessionInfo');
+            info.classList.add('hidden'); info.classList.remove('flex');
+            document.getElementById('accessWarningBanner').classList.add('hidden');
+            const timer = document.getElementById('sessionTimer');
+            if (timer) timer.textContent = '';
+        }
+        function resetAccessWarnings() {
+            shownWarnings = {};
+            currentTimerSessionEmail = null;
+        }
+        function updateAccessUi(user, remainingMs) {
+            if (!user) { resetAccessUi(); return; }
+            const info = document.getElementById('sessionInfo');
+            const nameEl = document.getElementById('sessionUserName');
+            const timerEl = document.getElementById('sessionTimer');
+            const banner = document.getElementById('accessWarningBanner');
+            const countdown = document.getElementById('accessWarningCountdown');
+            nameEl.textContent = user.name || user.email || '';
+            if (remainingMs == null) {
+                timerEl.textContent = 'Sem prazo';
+            } else if (remainingMs <= 0) {
+                timerEl.textContent = 'Expirado';
+            } else {
+                timerEl.textContent = '⏳ ' + formatCountdownCompact(remainingMs);
+            }
+            const urgent = remainingMs != null && remainingMs <= 60000;
+            timerEl.className = 'text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap border ' + (urgent ? 'text-red-700 bg-red-50 border-red-200' : 'text-amber-700 bg-amber-50 border-amber-200');
+            info.classList.remove('hidden'); info.classList.add('flex');
+            if (remainingMs != null && remainingMs <= ACCESS_BANNER_MS) {
+                banner.classList.remove('hidden');
+                countdown.textContent = formatBannerCountdown(remainingMs);
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+        function handleSessionExpired(user) {
+            clearSession();
+            resetAccessUi();
+            resetAccessWarnings();
+            const expiredAt = user && user.expiresAt ? ` em ${formatDateTime(new Date(Number(user.expiresAt)))}` : '';
+            setLoginNotice(`⏰ <strong>Seu acesso expirou${expiredAt}.</strong><br>Solicite ao administrador a renovação do seu tempo de acesso.`, 'error');
+            showUserLoginModal();
+            showToast('⏰ Seu acesso expirou. Fale com o administrador.', 'error', 6000);
+        }
+        function tickAccessTimer() {
+            const config = getAdminConfig();
+            if (!config.requireAuth) {
+                resetAccessUi();
+                resetAccessWarnings();
+                return;
+            }
+            const session = getSession();
+            if (!session) {
+                resetAccessUi();
+                resetAccessWarnings();
+                return;
+            }
+            const users = getUsers();
+            const user = users.find(u => u.email === session.email && u.password === session.password);
+            if (!user) {
+                clearSession();
+                resetAccessUi();
+                resetAccessWarnings();
+                setLoginNotice('⚠️ <strong>Sua sessão não é mais válida.</strong><br>Faça login novamente ou fale com o administrador.', 'warning');
+                showUserLoginModal();
+                return;
+            }
+            if (isUserExpired(user)) {
+                handleSessionExpired(user);
+                return;
+            }
+            const remaining = user.expiresAt ? Number(user.expiresAt) - Date.now() : null;
+            if (currentTimerSessionEmail !== user.email) {
+                currentTimerSessionEmail = user.email;
+                shownWarnings = {};
+            }
+            updateAccessUi(user, remaining);
+            if (remaining != null) {
+                TOAST_THRESHOLDS.forEach(ms => { if (remaining > ms) delete shownWarnings[ms]; });
+                const pending = TOAST_THRESHOLDS.filter(ms => remaining <= ms && !shownWarnings[ms]);
+                if (pending.length > 0) {
+                    const tightest = pending[pending.length - 1];
+                    showToast(`⏳ Atenção: seu acesso termina em ${formatRemaining(remaining)}!`, 'warning', 7000);
+                    pending.forEach(ms => { shownWarnings[ms] = true; });
+                    void tightest;
+                }
+            }
+        }
+        function startAccessTimer() {
+            if (accessTimerId) clearInterval(accessTimerId);
+            accessTimerId = setInterval(tickAccessTimer, 1000);
+        }
 
         function renderUserList() {
             const users = getUsers();
             const list = document.getElementById('userList');
             if (users.length === 0) { list.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">Nenhum usuário cadastrado</p>'; return; }
-            list.innerHTML = users.map((u, i) => `
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">${u.name.charAt(0).toUpperCase()}</div>
-                        <div>
-                            <p class="font-medium text-gray-900 text-sm">${u.name}</p>
-                            <p class="text-xs text-gray-500">${u.email}</p>
+            const now = Date.now();
+            list.innerHTML = users.map((u, i) => {
+                const exp = u.expiresAt ? Number(u.expiresAt) : null;
+                const expired = !!(exp && exp <= now);
+                const statusClass = expired ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700';
+                const statusLabel = expired ? '● Expirado' : (exp ? '● Ativo' : '● Sem prazo');
+                let expiryText;
+                if (exp) {
+                    expiryText = expired
+                        ? `Expirou em ${formatDateTime(new Date(exp))}`
+                        : `Expira em ${formatDateTime(new Date(exp))} (${formatRemaining(exp - now)})`;
+                } else {
+                    expiryText = 'Sem prazo definido';
+                }
+                return `
+                <div class="p-3 bg-gray-50 rounded-lg space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm shrink-0">${escapeHtml((u.name || '?').charAt(0).toUpperCase())}</div>
+                            <div class="min-w-0">
+                                <p class="font-medium text-gray-900 text-sm truncate">${escapeHtml(u.name)}</p>
+                                <p class="text-xs text-gray-500 truncate">${escapeHtml(u.email)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button data-edit-idx="${i}" class="btn-edit-user text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</button>
+                            <button data-idx="${i}" class="btn-delete-user text-red-500 hover:text-red-700 text-xs font-medium">Remover</button>
                         </div>
                     </div>
-                    <button data-idx="${i}" class="btn-delete-user text-red-500 hover:text-red-700 text-sm font-medium">Remover</button>
-                </div>
-            `).join('');
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full font-medium ${statusClass}">${statusLabel}</span>
+                        <span class="text-gray-500 text-right">${escapeHtml(expiryText)}</span>
+                    </div>
+                </div>`;
+            }).join('');
             list.querySelectorAll('.btn-delete-user').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const idx = parseInt(btn.dataset.idx);
-                    if (confirm('Remover este usuário?')) { const users = getUsers(); users.splice(idx, 1); saveUsers(users); renderUserList(); showToast('Usuário removido', 'success'); }
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    if (confirm('Remover este usuário?')) {
+                        const users = getUsers();
+                        const removed = users.splice(idx, 1)[0];
+                        saveUsers(users);
+                        const sess = getSession();
+                        if (removed && sess && sess.email === removed.email) {
+                            clearSession();
+                            resetAccessUi();
+                            resetAccessWarnings();
+                        }
+                        renderUserList();
+                        tickAccessTimer();
+                        showToast('Usuário removido', 'success');
+                    }
                 });
+            });
+            list.querySelectorAll('.btn-edit-user').forEach(btn => {
+                btn.addEventListener('click', () => showEditUserModal(parseInt(btn.dataset.editIdx, 10)));
             });
         }
 
@@ -2167,17 +2475,26 @@ Exemplo:
         });
         observer.observe(document.getElementById('simulacoesGrid'), { childList: true });
 
-        // ========== ADMIN EVENT LISTENERS ==========
+        // ========== ADMIN / AUTH EVENT LISTENERS ==========
         document.getElementById('btnAdmin').addEventListener('click', () => {
-            const config = getAdminConfig();
-            if (config.requireAuth && !getSession()) { showUserLoginModal(); }
-            else { showAdminModal(); }
+            hideUserLoginModal();
+            showAdminModal();
+        });
+        document.getElementById('btnGoAdminFromLogin').addEventListener('click', () => {
+            hideUserLoginModal();
+            showAdminModal();
         });
         document.getElementById('btnCloseAdmin').addEventListener('click', hideAdminModal);
         document.getElementById('btnAdminLogin').addEventListener('click', () => {
             const pass = document.getElementById('adminPassword').value;
-            if (pass === getAdminConfig().password) { document.getElementById('adminLogin').classList.add('hidden'); document.getElementById('adminPanel').classList.remove('hidden'); renderUserList(); showToast('Acesso admin liberado', 'success'); }
-            else { showToast('Senha incorreta', 'error'); }
+            if (pass === getAdminConfig().password) {
+                document.getElementById('adminLogin').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+                renderUserList();
+                showToast('Acesso admin liberado', 'success');
+            } else {
+                showToast('Senha incorreta', 'error');
+            }
         });
         document.getElementById('btnLogoutAdmin').addEventListener('click', () => { hideAdminModal(); showToast('Saiu do admin', 'info'); });
         document.getElementById('btnChangeAdminPass').addEventListener('click', () => {
@@ -2185,34 +2502,135 @@ Exemplo:
             const cp = document.getElementById('adminConfirmPass').value;
             if (!np || np.length < 6) { showToast('Mínimo 6 caracteres', 'error'); return; }
             if (np !== cp) { showToast('Senhas não conferem', 'error'); return; }
-            const cfg = getAdminConfig(); cfg.password = np; saveAdminConfig(cfg); showToast('Senha admin alterada', 'success'); document.getElementById('adminNewPass').value = ''; document.getElementById('adminConfirmPass').value = '';
+            const cfg = getAdminConfig(); cfg.password = np; saveAdminConfig(cfg);
+            showToast('Senha admin alterada', 'success');
+            document.getElementById('adminNewPass').value = '';
+            document.getElementById('adminConfirmPass').value = '';
         });
-        document.getElementById('adminRequireAuth').addEventListener('change', (e) => { const cfg = getAdminConfig(); cfg.requireAuth = e.target.checked; saveAdminConfig(cfg); showToast(e.target.checked ? 'Login obrigatório ativado' : 'Login obrigatório desativado', 'success'); });
+        document.getElementById('adminRequireAuth').addEventListener('change', (e) => {
+            const cfg = getAdminConfig(); cfg.requireAuth = e.target.checked; saveAdminConfig(cfg);
+            showToast(e.target.checked ? 'Login obrigatório ativado' : 'Login obrigatório desativado', 'success');
+            tickAccessTimer();
+        });
         document.getElementById('btnAddUser').addEventListener('click', showAddUserModal);
         document.getElementById('btnCloseAddUser').addEventListener('click', hideAddUserModal);
         document.getElementById('btnCancelAddUser').addEventListener('click', hideAddUserModal);
+        document.getElementById('newUserDuration').addEventListener('change', (e) => {
+            const wrap = document.getElementById('customExpiryWrap');
+            const customInput = document.getElementById('newUserCustomExpiry');
+            if (e.target.value === 'custom') {
+                wrap.classList.remove('hidden');
+                if (!customInput.value) customInput.value = toLocalDatetimeInputValue(Date.now() + 3600000);
+            } else {
+                wrap.classList.add('hidden');
+            }
+        });
         document.getElementById('btnSaveUser').addEventListener('click', () => {
             const name = document.getElementById('newUserName').value.trim();
             const email = document.getElementById('newUserEmail').value.trim().toLowerCase();
             const pass = document.getElementById('newUserPass').value;
-            if (!name || !email || !pass || pass.length < 6) { showToast('Preencha todos os campos (senha mín. 6)', 'error'); return; }
+            const durationVal = document.getElementById('newUserDuration').value;
+            if (!name || !email) { showToast('Preencha nome e e-mail', 'error'); return; }
+            if (editingUserIndex < 0 && (!pass || pass.length < 6)) { showToast('Informe uma senha com no mínimo 6 caracteres', 'error'); return; }
+            if (pass && pass.length < 6) { showToast('A senha deve ter no mínimo 6 caracteres', 'error'); return; }
             const users = getUsers();
-            if (users.find(u => u.email === email)) { showToast('E-mail já cadastrado', 'error'); return; }
-            users.push({ name, email, password: pass, createdAt: new Date().toISOString() }); saveUsers(users); hideAddUserModal(); renderUserList(); showToast('Usuário adicionado', 'success');
+            if (editingUserIndex >= 0) {
+                if (editingUserIndex >= users.length) { hideAddUserModal(); renderUserList(); return; }
+                if (users.some((u, idx) => idx !== editingUserIndex && u.email === email)) { showToast('E-mail já cadastrado', 'error'); return; }
+            } else if (users.some(u => u.email === email)) {
+                showToast('E-mail já cadastrado', 'error'); return;
+            }
+
+            const existing = editingUserIndex >= 0 ? users[editingUserIndex] : null;
+            let expiresAt;
+            if (durationVal === 'keep') {
+                if (!existing) { showToast('Escolha o tempo de acesso', 'error'); return; }
+                expiresAt = existing.expiresAt != null ? Number(existing.expiresAt) : null;
+            } else if (durationVal === 'custom') {
+                const raw = document.getElementById('newUserCustomExpiry').value;
+                if (!raw) { showToast('Informe a data e hora de expiração', 'error'); return; }
+                const ts = new Date(raw).getTime();
+                if (isNaN(ts)) { showToast('Data/hora inválida', 'error'); return; }
+                if (ts <= Date.now()) { showToast('A data/hora de expiração deve ser no futuro', 'error'); return; }
+                expiresAt = ts;
+            } else {
+                const hours = parseFloat(durationVal);
+                if (!hours || hours <= 0) { showToast('Tempo de acesso inválido', 'error'); return; }
+                expiresAt = Date.now() + hours * 3600000;
+            }
+
+            if (existing) {
+                const oldEmail = existing.email;
+                existing.name = name;
+                existing.email = email;
+                if (pass) existing.password = pass;
+                if (expiresAt == null) delete existing.expiresAt; else existing.expiresAt = expiresAt;
+                saveUsers(users);
+                const sess = getSession();
+                if (sess && sess.email === oldEmail) setSession({ name: existing.name, email: existing.email, password: existing.password });
+                hideAddUserModal();
+                renderUserList();
+                tickAccessTimer();
+                const expMsg = expiresAt != null ? ` — expira em ${formatDateTime(new Date(expiresAt))}` : '';
+                showToast(`Usuário atualizado${expMsg}`, 'success', 5000);
+            } else {
+                users.push({ name, email, password: pass, createdAt: new Date().toISOString(), expiresAt });
+                saveUsers(users);
+                hideAddUserModal();
+                renderUserList();
+                showToast(`Usuário adicionado — acesso até ${formatDateTime(new Date(expiresAt))}`, 'success', 5000);
+            }
         });
         document.getElementById('btnUserLogin').addEventListener('click', () => {
             const email = document.getElementById('userLoginEmail').value.trim().toLowerCase();
             const pass = document.getElementById('userLoginPass').value;
+            if (!email || !pass) { showToast('Informe e-mail e senha', 'error'); return; }
             const users = getUsers();
             const user = users.find(u => u.email === email && u.password === pass);
-            if (user) { setSession(user); hideUserLoginModal(); showToast(`Bem-vindo, ${user.name}!`, 'success'); }
-            else { showToast('E-mail ou senha incorretos', 'error'); }
+            if (!user) {
+                setLoginNotice('❌ <strong>E-mail ou senha incorretos.</strong>', 'error');
+                showToast('E-mail ou senha incorretos', 'error');
+                return;
+            }
+            if (isUserExpired(user)) {
+                setLoginNotice(`⏰ <strong>Seu acesso expirou em ${formatDateTime(new Date(Number(user.expiresAt)))}.</strong><br>Solicite ao administrador a renovação do seu tempo de acesso.`, 'error');
+                showToast('Seu acesso expirou. Fale com o administrador.', 'error', 6000);
+                return;
+            }
+            setSession(user);
+            resetAccessWarnings();
+            setLoginNotice('');
+            hideUserLoginModal();
+            tickAccessTimer();
+            const expMsg = user.expiresAt ? ` Acesso válido até ${formatDateTime(new Date(Number(user.expiresAt)))}.` : '';
+            showToast(`Bem-vindo, ${user.name}!${expMsg}`, 'success', 5500);
+        });
+        document.getElementById('btnUserLogout').addEventListener('click', () => {
+            clearSession();
+            resetAccessWarnings();
+            resetAccessUi();
+            if (getAdminConfig().requireAuth) {
+                setLoginNotice('Você saiu da sua conta. Faça login para continuar.', 'info');
+                showUserLoginModal();
+            }
+            showToast('Você saiu da sua conta', 'info');
         });
 
-        // Verifica autenticação ao carregar
+        // Verifica autenticação / sessão ao carregar
         const config = getAdminConfig();
-        if (config.requireAuth && !checkAuth()) { setTimeout(() => showUserLoginModal(), 500); }
         document.getElementById('adminRequireAuth').checked = config.requireAuth;
+        startAccessTimer();
+        tickAccessTimer();
+        if (config.requireAuth && !checkAuth() && document.getElementById('modalUserLogin').classList.contains('hidden')) {
+            setTimeout(() => { if (!checkAuth() && document.getElementById('modalUserLogin').classList.contains('hidden')) showUserLoginModal(); }, 500);
+        }
+
+        // Atualiza status/prazos na lista de usuários enquanto o painel admin estiver aberto
+        setInterval(() => {
+            const panel = document.getElementById('adminPanel');
+            const addModal = document.getElementById('modalAddUser');
+            if (panel && !panel.classList.contains('hidden') && addModal.classList.contains('hidden')) renderUserList();
+        }, 15000);
 
         // Inicialização
         renderSimulacoesGrid();
