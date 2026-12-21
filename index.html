@@ -1612,21 +1612,16 @@ Exemplo:
 
             const html = `
 <div class="pendencia-print-frame" style="width: 1300px; background: transparent; padding: 0; box-sizing: border-box; position: relative; font-family: 'Inter', sans-serif;">
-  <!-- Painel do notebook: moldura preta fosca com textura sutil de hardware (proporções da foto base) -->
-  <div style="position: relative; margin: 0 6px; border-radius: 14px 14px 28px 28px; background: #050608; padding: 52px 46px 44px; box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 12px 30px rgba(0,0,0,0.55);">
-    <!-- Relevo físico da borda externa da tampa (simula plástico/metal do notebook) -->
-    <div style="position: absolute; inset: 0; border-radius: 14px 14px 28px 28px; border: 1px solid rgba(255,255,255,0.06); pointer-events: none;"></div>
-    <!-- Câmera frontal central realista (como notebook/tablet) -->
-    <div style="position: absolute; top: 18px; left: 50%; margin-left: -10px; width: 20px; height: 20px; border-radius: 50%; z-index: 2;">
-      <!-- Aro externo da câmera (anel plástico/metal escuro) -->
-      <div style="position: absolute; inset: 0; border-radius: 50%; border: 1px solid #2d343e; background: radial-gradient(circle at 40% 40%, #242a32 0%, #0d0f14 45%, #000000 100%); box-shadow: 0 0 0 1px #161a20, 0 1px 2px rgba(0,0,0,0.55);"></div>
-      <!-- Lente do sensor (vidro escuro com leve reflexo) -->
-      <div style="position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 32% 30%, #6e84a3 0%, #2a3a4e 28%, #070a0e 60%, #000000 100%); box-shadow: 0 0 0 1px #030509, inset 0 0 2px rgba(255,255,255,0.06), 0 0 3px rgba(0,0,0,0.6);"></div>
-      <!-- Reflexo pontual na lente (brilho da luz do ambiente) -->
-      <div style="position: absolute; top: 5px; left: 6px; width: 2.5px; height: 2.5px; border-radius: 50%; background: rgba(255,255,255,0.35); box-shadow: 0 0 3px rgba(255,255,255,0.6); pointer-events: none;"></div>
-    </div>
-    <!-- Tela do notebook -->
-    <div style="position: relative; border-radius: 6px; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #0a1e38 0%, #051228 38%, #020c1e 72%, #010814 100%); border: 6px solid #000000; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), 0 0 0 1px #000000;">
+  <!-- Painel do monitor LG: moldura preta fosca com suporte/base -->
+  <div style="position: relative; margin: 0 6px; border-radius: 12px 12px 0 0; background: #050608; padding: 50px 44px 0; box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 12px 30px rgba(0,0,0,0.55);">
+    <!-- Relevo físico da borda externa do monitor -->
+    <div style="position: absolute; inset: 0; border-radius: 12px 12px 0 0; border: 1px solid rgba(255,255,255,0.06); pointer-events: none;"></div>
+    <!-- Tela do monitor -->
+    <div style="position: relative; border-radius: 6px 6px 0 0; overflow: hidden; background: radial-gradient(ellipse at 35% 0%, #0a1e38 0%, #051228 38%, #020c1e 72%, #010814 100%); border: 6px solid #000000; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), 0 0 0 1px #000000;">
+    
+    <!-- Logo LG na borda preta inferior do monitor -->
+    <div style="position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: #8a8f98; font-family: 'Inter','Segoe UI',Arial,sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; z-index: 3; text-shadow: 0 1px 2px rgba(0,0,0,0.8);">LG</div>
+    
 
     <!-- BARRA SUPERIOR -->
     <div style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #223c6e 0%, #1d3461 50%, #152949 100%); padding: 6px 126px 6px 22px; border-bottom: 1.5px solid #d23a45; box-shadow: 0 1px 5px rgba(210,58,69,0.35);">
@@ -1705,6 +1700,14 @@ Exemplo:
 
     <!-- Reflexo / textura da tela (efeito foto de monitor) -->
     <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(118deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.015) 10%, rgba(255,255,255,0) 20%), radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.28) 100%);"></div>
+    </div>
+
+    <!-- Suporte/base do monitor (ponta em T, descansando na mesa) -->
+    <div style="position: absolute; bottom: -42px; left: 50%; transform: translateX(-50%); width: 140px; height: 42px; display: flex; flex-direction: column; align-items: center; z-index: 1;">
+      <!-- Haste central do suporte -->
+      <div style="width: 6px; height: 26px; background: linear-gradient(180deg, #3a3f46 0%, #222529 100%); border-radius: 3px; border: 1px solid #1c1f22; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);"></div>
+      <!-- Base oval do suporte -->
+      <div style="margin-top: 8px; width: 132px; height: 12px; background: linear-gradient(180deg, #2e3339 0%, #1f2327 100%); border-radius: 6px; border: 1px solid #3a3f46; box-shadow: 0 2px 6px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);"></div>
     </div>
   </div>
 </div>`;
