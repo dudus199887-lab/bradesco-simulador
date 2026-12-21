@@ -1227,9 +1227,9 @@ Exemplo:
         // ========== EFEITO FOTOGRÁFICO (CARA DE FOTO TIRADA DO MONITOR) ==========
         function aplicarEfeitoFotoPC(src) {
             const W = src.width, H = src.height;
-            const padX = Math.round(W * 0.010);
-            const padTop = Math.round(H * 0.008);
-            const padBottom = Math.round(H * 0.010);
+            const padX = Math.round(W * 0.022);
+            const padTop = Math.round(H * 0.018);
+            const padBottom = Math.round(H * 0.022);
             const outW = W + padX * 2, outH = H + padTop + padBottom;
             const out = document.createElement('canvas');
             out.width = outW; out.height = outH;
@@ -1417,7 +1417,7 @@ Exemplo:
 
             // 4) Silhueta de quem fotografa (cabeça, tronco, braço) — bloqueia a luz refletida
             fctx.save();
-            fctx.fillStyle = 'rgba(0,3,8,0.42)';
+            fctx.fillStyle = 'rgba(0,3,8,0.52)';
             fctx.filter = 'blur(' + Math.round(sw * 0.02) + 'px)';
             fctx.beginPath();
             fctx.ellipse(sxl + sw * 0.385, syt + sh * 0.74, sw * 0.175, sh * 0.42, 0, 0, Math.PI * 2);
@@ -1436,8 +1436,8 @@ Exemplo:
 
             // 5) Celular na mão (reflexo mais nítido, na altura do peito)
             fctx.save();
-            fctx.fillStyle = 'rgba(0,2,6,0.66)';
-            fctx.filter = 'blur(' + Math.round(sw * 0.0055) + 'px)';
+            fctx.fillStyle = 'rgba(0,2,6,0.74)';
+            fctx.filter = 'blur(' + Math.round(sw * 0.0045) + 'px)';
             fctx.translate(sxl + sw * 0.495, syt + sh * 0.50);
             fctx.rotate(-0.10);
             const pw = sw * 0.078, ph = sh * 0.29;
@@ -1447,16 +1447,27 @@ Exemplo:
             fctx.fill();
             fctx.restore();
 
+            // Mão segurando o celular (reflexo mais próximo, à direita do aparelho)
+            fctx.save();
+            fctx.fillStyle = 'rgba(0,2,6,0.52)';
+            fctx.filter = 'blur(' + Math.round(sw * 0.008) + 'px)';
+            fctx.translate(sxl + sw * 0.545, syt + sh * 0.62);
+            fctx.rotate(0.30);
+            fctx.beginPath();
+            fctx.ellipse(0, 0, sw * 0.045, sh * 0.10, 0, 0, Math.PI * 2);
+            fctx.fill();
+            fctx.restore();
+
             // 6) Clarão diagonal da luz do teto (risco branco no topo)
             fctx.save();
             fctx.globalCompositeOperation = 'screen';
             fctx.translate(sxl + sw * 0.655, syt + sh * 0.085);
             fctx.rotate(0.78);
             fctx.filter = 'blur(' + Math.round(sw * 0.006) + 'px)';
-            const slashH = sh * 0.14, slashW = sw * 0.016;
+            const slashH = sh * 0.16, slashW = sw * 0.020;
             const sg = fctx.createLinearGradient(0, -slashH, 0, slashH);
             sg.addColorStop(0, 'rgba(240,248,255,0)');
-            sg.addColorStop(0.28, 'rgba(240,248,255,0.80)');
+            sg.addColorStop(0.28, 'rgba(240,248,255,0.90)');
             sg.addColorStop(0.55, 'rgba(228,240,255,0.65)');
             sg.addColorStop(1, 'rgba(240,248,255,0)');
             fctx.fillStyle = sg;
@@ -1480,7 +1491,7 @@ Exemplo:
 
             // ---- Painel reto ocupando quase toda a foto; só a pontinha da base aparece embaixo ----
             const cssToSrc = W / 1300;
-            const fit = (outW * 0.992) / W;
+            const fit = (outW * 0.985) / W;
             const dwM = W * fit, dhM = H * fit;
             const panelCx = outW / 2;
             const visibleBaseTip = 10 * cssToSrc * fit;
@@ -1757,6 +1768,10 @@ Exemplo:
   <div style="position: relative; margin: 0 6px; border-radius: 16px 16px 12px 12px; background: #000000; padding: 48px 42px 54px; box-shadow: 0 0 0 1px #000000, 0 12px 30px rgba(0,0,0,0.55); z-index: 2;">
     <!-- Moldura toda preta, sem brilho/reflexo colorido -->
     <div style="position: absolute; inset: 0; border-radius: 16px 16px 12px 12px; border: 1px solid #000000; pointer-events: none;"></div>
+    <!-- Câmera frontal central discreta no topo (preta, como na foto de referência) -->
+    <div style="position: absolute; top: 14px; left: 50%; margin-left: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #2b3038 0%, #050607 55%, #000000 100%); box-shadow: 0 0 0 2px #000000, inset 0 0 0 1px rgba(255,255,255,0.05); z-index: 4;">
+      <div style="position: absolute; top: 4px; left: 5px; width: 2px; height: 2px; border-radius: 50%; background: rgba(255,255,255,0.28);"></div>
+    </div>
     <!-- Logo LG oficial (símbolo vermelho + LG prata), centralizada no aro preto inferior -->
     <div style="position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); line-height: 0; z-index: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8));">
       <svg width="54" height="25" viewBox="0 0 600 275" role="img" aria-label="LG">
@@ -1777,46 +1792,46 @@ Exemplo:
       </div>
 
       <!-- CORPO TERMINAL -->
-      <div style="padding: 14px 63px 12px 71px; font-family: 'Nimbus Mono PS', 'Courier New', 'Courier 10 Pitch', Courier, monospace; font-weight: 700; font-size: 17.5px; line-height: 24px; color: #cfe3ee; letter-spacing: 0; text-shadow: 0 0 3px rgba(130,190,255,0.25);">
+      <div style="padding: 14px 63px 12px 71px; font-family: 'Nimbus Mono PS', 'Courier New', 'Courier 10 Pitch', Courier, monospace; font-weight: 700; font-size: 17.5px; line-height: 24px; color: #d9f0e8; letter-spacing: 0; text-shadow: 0 0 3px rgba(110,230,210,0.28);">
 
-        <div>MATRICULA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${matricula}</span></div>
+        <div>MATRICULA:&nbsp;&nbsp;<span style="color:#74e8da;">${matricula}</span></div>
         <div style="display:flex; justify-content:space-between;"><span>#CONFIDENCIAL</span><span>#SISTEMA INTERNO</span></div>
         <div style="${dash}"></div>
 
         <div style="display:grid; grid-template-columns: 302px 282px 273px 1fr;">
-          <div>AG:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(agencia)}</span></div>
-          <div>PRODUTO:&nbsp;&nbsp;<span style="color:#b9ecfb;">251</span></div>
-          <div>CONTA:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(conta)}</span></div>
-          <div>PAG:&nbsp;&nbsp;<span style="color:#b9ecfb;">001</span></div>
+          <div>AG:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(agencia)}</span></div>
+          <div>PRODUTO:&nbsp;&nbsp;<span style="color:#74e8da;">251</span></div>
+          <div>CONTA:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(conta)}</span></div>
+          <div>PAG:&nbsp;&nbsp;<span style="color:#74e8da;">001</span></div>
         </div>
         <div style="display:flex; justify-content:space-between; gap:24px;">
-          <div style="white-space:nowrap;">NOME:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.razaoSocial || '')}</span></div>
-          <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(dados.cnpj || '')}</span></div>
+          <div style="white-space:nowrap;">NOME:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(dados.razaoSocial || '')}</span></div>
+          <div style="white-space:nowrap;">CPF/CNPJ:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(dados.cnpj || '')}</span></div>
         </div>
 
         <div style="height: 10px;"></div>
 
         <div style="display:grid; grid-template-columns: 604px 1fr;">
           <div>
-            <div>ENDERECO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(endereco)}</span></div>
-            <div>CEP:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cep)}</span></div>
-            <div>UF:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(uf || '*****')}</span></div>
-            <div>SITUACAO:&nbsp;&nbsp;<span style="color:#b9ecfb;">INATIVA</span></div>
+            <div>ENDERECO:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(endereco)}</span></div>
+            <div>CEP:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(cep)}</span></div>
+            <div>UF:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(uf || '*****')}</span></div>
+            <div>SITUACAO:&nbsp;&nbsp;<span style="color:#74e8da;">INATIVA</span></div>
             <div>SITUACAO CADASTRAL:&nbsp;&nbsp;<span style="color:#e4646e;">PENDENTE</span></div>
             <div>MODULO TOPAZ:&nbsp;&nbsp;<span style="color:#e4646e;">INATIVO</span></div>
-            <div>USUARIO:&nbsp;&nbsp;<span style="color:#b9ecfb;">[N/D]</span></div>
+            <div>USUARIO:&nbsp;&nbsp;<span style="color:#74e8da;">[N/D]</span></div>
           </div>
           <div>
-            <div>BAIRRO:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(bairro)}</span></div>
+            <div>BAIRRO:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(bairro)}</span></div>
             <div>&nbsp;</div>
-            <div>CIDADE:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(cidade || '*****')}</span></div>
+            <div>CIDADE:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(cidade || '*****')}</span></div>
           </div>
         </div>
 
         <div style="height: 14px;"></div>
 
-        <div>CELULAR:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(celular)}</span></div>
-        <div>EMAIL:&nbsp;&nbsp;<span style="color:#b9ecfb;">${esc(email)}</span></div>
+        <div>CELULAR:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(celular)}</span></div>
+        <div>EMAIL:&nbsp;&nbsp;<span style="color:#74e8da;">${esc(email)}</span></div>
 
         <div style="height: 10px;"></div>
 
