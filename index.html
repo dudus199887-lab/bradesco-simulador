@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador Bradesco Net Empresas</title>
+    <title>Simulador Bradesco Net Empresas - Profissional</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
@@ -56,108 +56,15 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-xl font-bold text-gray-900">Bradesco Simulador</h1>
-                    <p class="text-xs text-gray-500">Simulações Profissionais</p>
+                    <h1 class="text-xl font-bold text-gray-900">Simulador Bradesco Net Empresas</h1>
+                    <p class="text-xs text-gray-500">Geração de PDFs e Imagens Profissionais</p>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500 hidden sm:block">v2.0</span>
-                <button id="btnAdmin" class="text-xs text-gray-500 hover:text-red-600 font-medium px-2 py-1" title="Painel Admin">👤 Admin</button>
+                <span class="text-xs text-gray-500 hidden sm:block">v2.0 • Parser Automático</span>
             </div>
         </div>
     </header>
-
-    <!-- Modal Admin -->
-    <div id="modalAdmin" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between p-4 border-b border-gray-200">
-                <h2 class="text-lg font-bold text-gray-900">👤 Painel de Administração</h2>
-                <button id="btnCloseAdmin" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">&times;</button>
-            </div>
-            <div class="p-4 space-y-4">
-                <!-- Login Admin -->
-                <div id="adminLogin" class="space-y-3">
-                    <p class="text-sm text-gray-600">Acesso restrito. Digite a senha de administrador.</p>
-                    <input type="password" id="adminPassword" class="input-field" placeholder="Senha de administrador">
-                    <button id="btnAdminLogin" class="btn-primary w-full">Entrar</button>
-                    <p class="text-xs text-gray-500 text-center">Senha padrão: <code class="bg-gray-100 px-1 rounded">bradesco2024</code></p>
-                </div>
-
-                <!-- Painel Admin (escondido até logar) -->
-                <div id="adminPanel" class="hidden space-y-4">
-                    <div class="bg-green-50 border border-green-200 rounded-lg p-3">
-                        <p class="text-sm font-medium text-green-800">✅ Logado como administrador</p>
-                    </div>
-
-                    <!-- Alterar Senha -->
-                    <div class="border-t border-gray-200 pt-4">
-                        <h3 class="text-sm font-semibold text-gray-900 mb-3">🔐 Alterar Senha Admin</h3>
-                        <div class="space-y-2">
-                            <input type="password" id="adminNewPass" class="input-field" placeholder="Nova senha (mín. 6 chars)">
-                            <input type="password" id="adminConfirmPass" class="input-field" placeholder="Confirmar nova senha">
-                            <button id="btnChangeAdminPass" class="btn-secondary w-full text-sm">Salvar Nova Senha</button>
-                        </div>
-                    </div>
-
-                    <!-- Usuários Autorizados -->
-                    <div class="border-t border-gray-200 pt-4">
-                        <div class="flex items-center justify-between mb-3">
-                            <h3 class="text-sm font-semibold text-gray-900">👥 Usuários Autorizados</h3>
-                            <button id="btnAddUser" class="btn-primary text-sm px-3 py-1.5">+ Adicionar</button>
-                        </div>
-                        <div id="userList" class="space-y-2 max-h-60 overflow-y-auto"></div>
-                        <p class="text-xs text-gray-500">Usuários aqui podem acessar o simulador. Administrador sempre tem acesso.</p>
-                    </div>
-
-                    <!-- Configurações -->
-                    <div class="border-t border-gray-200 pt-4">
-                        <h3 class="text-sm font-semibold text-gray-900 mb-3">⚙️ Configurações</h3>
-                        <label class="flex items-center gap-2 text-sm">
-                            <input type="checkbox" id="adminRequireAuth" class="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500">
-                            <span class="text-gray-700">Exigir login para acessar o simulador</span>
-                        </label>
-                    </div>
-
-                    <button id="btnLogoutAdmin" class="btn-secondary w-full text-sm mt-4">Sair do Admin</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Adicionar Usuário -->
-    <div id="modalAddUser" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl max-w-sm w-full">
-            <div class="flex items-center justify-between p-4 border-b border-gray-200">
-                <h2 class="text-lg font-bold text-gray-900">➕ Adicionar Usuário</h2>
-                <button id="btnCloseAddUser" class="text-gray-500 hover:text-gray-700 text-2xl leading-none">&times;</button>
-            </div>
-            <div class="p-4 space-y-3">
-                <input type="text" id="newUserName" class="input-field" placeholder="Nome completo">
-                <input type="email" id="newUserEmail" class="input-field" placeholder="E-mail (login)">
-                <input type="password" id="newUserPass" class="input-field" placeholder="Senha inicial (mín. 6 chars)">
-                <div class="flex gap-2">
-                    <button id="btnSaveUser" class="btn-primary flex-1 text-sm">Salvar</button>
-                    <button id="btnCancelAddUser" class="btn-secondary flex-1 text-sm">Cancelar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Login Usuário -->
-    <div id="modalUserLogin" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl max-w-sm w-full">
-            <div class="flex items-center justify-between p-4 border-b border-gray-200">
-                <h2 class="text-lg font-bold text-gray-900">🔐 Acesso ao Simulador</h2>
-            </div>
-            <div class="p-4 space-y-3">
-                <p class="text-sm text-gray-600">Digite seu e-mail e senha para acessar.</p>
-                <input type="email" id="userLoginEmail" class="input-field" placeholder="E-mail cadastrado">
-                <input type="password" id="userLoginPass" class="input-field" placeholder="Senha">
-                <button id="btnUserLogin" class="btn-primary w-full">Entrar</button>
-                <p class="text-xs text-gray-500 text-center">Não tem acesso? Contate o administrador.</p>
-            </div>
-        </div>
-    </div>
 
     <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-6">
         <div class="grid lg:grid-cols-[380px_1fr] gap-6">
@@ -173,40 +80,35 @@
                     </div>
 
                     <!-- ABA 1: PARSER AUTOMÁTICO -->
-                    <div id="tab-parser" class="tab-content space-y-4" style="display: block;">
+                    <div id="tab-parser" class="tab-content space-y-4">
                         <div class="bg-red-50 border border-red-100 rounded-lg p-3">
                             <p class="text-xs text-red-800"><strong>Dica:</strong> Cole o texto exatamente como no exemplo (com ➤, ♚, ───). O parser extrai CNPJ, Razão Social, Sócios, Capital, etc.</p>
                         </div>
                         <label class="label-field">Dados da Empresa (formato Bradesco/Receita)</label>
-                        <div class="relative">
-                            <textarea id="textoBruto" rows="14" class="input-field font-mono text-xs resize-y w-full" placeholder="Cole aqui o texto do Bradesco Net Empresa...
-Exemplo:
-########################################################
+                        <textarea id="textoBruto" rows="12" class="input-field font-mono text-xs resize-none" placeholder="########################################################
 [======================================================]
-         MINHA EMPRESA LTDA
+         M F SILVESTRE COMERCIO DE PECAS LTDA
 [======================================================]
 
 ➤ CNPJ           : 44.471.158/0001-15
+➤ USUARIO        : [N/D]
 ➤ SITUACAO       : ATIVA
 ➤ SEGMENTO       : MICROEMPRESA (ME)
 ➤ CAPITAL        : R$ 30.000,00
-➤ TELEFONE       : 62999999999
-➤ EMAIL          : email@teste.com
+➤ TELEFONE       : 6293513215 CELULAR
+➤ EMAIL          : FRANCYELY2008@HOTMAIL.COM
 ➤ CIDADE/UF      : GOIANIA/GO
 ......................................................
 ♚ SOCIO MASTER
-➤ NOME           : JOAO SILVA
-➤ CPF            : 123.456.789-00
-➤ TELEFONE       : 62999999999
+➤ NOME           : FRANCYELY CASTILHO FERNANDES
+➤ CPF            : 700.495.361-09
+➤ TELEFONE       : *********12 &gt; 62992689312 CELULAR GOV
 ➤ CARTOESPJ      : [ SIM ]
 ➤ STATUS         : [CONFIRMADO]
 ......................................................
-########################################################" spellcheck="false"></textarea>
-                            <div class="absolute bottom-2 right-2 text-xs text-gray-400 pointer-events-none">Clique e cole (Ctrl+V)</div>
-                        </div>
-                        <button id="btnParsear" class="btn-primary w-full text-lg py-3">🔍 Extrair Dados</button>
+########################################################"></textarea>
+                        <button id="btnParsear" class="btn-primary w-full">🔍 Extrair Dados</button>
                         <div id="parseStatus" class="hidden p-3 rounded-lg text-sm"></div>
-                        <button id="btnCarregarExemplo" class="btn-secondary w-full text-sm" type="button">📋 Carregar Exemplo Real (Ctrl+E)</button>
                     </div>
 
                     <!-- ABA 2: FORMULÁRIO MANUAL -->
@@ -297,19 +199,6 @@ Exemplo:
                         </div>
                     </div>
 
-                    <!-- PARÂMETROS PERSONALIZÁVEIS DA SIMULAÇÃO -->
-                    <div class="border-t border-gray-200 pt-4" id="parametrosSimulacao" style="display: none;">
-                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-3">
-                            <div class="flex items-center gap-2 mb-3">
-                                <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span class="font-semibold text-blue-800">Parâmetros da Simulação</span>
-                                <span class="ml-auto px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded">Opcional</span>
-                            </div>
-                            <p class="text-sm text-blue-700 mb-3">Preencha os campos abaixo <strong>antes de gerar</strong> para personalizar. Deixe em branco para usar valores automáticos (baseados no capital da empresa).</p>
-                            <div id="parametrosContainer" class="space-y-3"></div>
-                        </div>
-                    </div>
-
                     <!-- AÇÕES -->
                     <div class="border-t border-gray-200 pt-4 space-y-2">
                         <button id="btnGerarPDF" class="btn-primary w-full flex items-center justify-center gap-2" disabled>
@@ -366,22 +255,19 @@ Exemplo:
     <div id="toast" class="fixed bottom-6 right-6 z-50 hidden items-center gap-2 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium"></div>
 
     <script>
-        // ========== WRAPPER PARA GARANTIR DOM READY ==========
-        document.addEventListener('DOMContentLoaded', () => {
-            try {
-                // ========== CONFIGURAÇÕES ==========
-                const SIMULACOES = [
-                    { id: 'pendencia', nome: 'Pendência Atualização', desc: 'Cadastro desatualizado >180 dias', icon: '⚠️', category: 'Cadastro' },
-                    { id: 'pronampe', nome: 'PRONAMPE Capital Giro', desc: 'Crédito emergencial com garantia FGO', icon: '🏛️', category: 'Crédito' },
-                    { id: 'credito', nome: 'Análise de Crédito/Limite', desc: 'Limite conta garantida, cheque especial, BNDES', icon: '💳', category: 'Crédito' },
-                    { id: 'capitalgiro', nome: 'Capital de Giro Comum', desc: 'Empréstimo tradicional c/ taxa, prazo, IOF', icon: '💰', category: 'Crédito' },
-                    { id: 'antecipacao', nome: 'Antecipação Recebíveis', desc: 'Desconto duplicatas/boletos, taxa antecipação', icon: '📄', category: 'Crédito' },
-                ];
+        // ========== CONFIGURAÇÕES ==========
+        const SIMULACOES = [
+            { id: 'pendencia', nome: 'Pendência Atualização', desc: 'Cadastro desatualizado >180 dias', icon: '⚠️', category: 'Cadastro' },
+            { id: 'pronampe', nome: 'PRONAMPE Capital Giro', desc: 'Crédito emergencial com garantia FGO', icon: '🏛️', category: 'Crédito' },
+            { id: 'credito', nome: 'Análise de Crédito/Limite', desc: 'Limite conta garantida, cheque especial, BNDES', icon: '💳', category: 'Crédito' },
+            { id: 'capitalgiro', nome: 'Capital de Giro Comum', desc: 'Empréstimo tradicional c/ taxa, prazo, IOF', icon: '💰', category: 'Crédito' },
+            { id: 'antecipacao', nome: 'Antecipação Recebíveis', desc: 'Desconto duplicatas/boletos, taxa antecipação', icon: '📄', category: 'Crédito' },
+        ];
 
-                let dadosEmpresa = {};
-                let simulacaoSelecionada = 'pendencia';
+        let dadosEmpresa = {};
+        let simulacaoSelecionada = 'pendencia';
 
-                // ========== UTILITÁRIOS ==========
+        // ========== UTILITÁRIOS ==========
         function showToast(msg, type = 'info') {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
@@ -439,7 +325,7 @@ Exemplo:
             if (razaoMatch) resultado.razaoSocial = razaoMatch[1].trim();
 
             // Campos com ➤
-            const campoRegex = /➤\s*([A-ZÀ-Ú\s\/\.]+?)\s*:\s*([^\n]+)/g;
+            const campoRegex = /➤\s*([A-ZÀ-Ú\s]+?)\s*:\s*([^\n]+)/g;
             let match;
             while ((match = campoRegex.exec(texto)) !== null) {
                 const key = match[1].trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
@@ -454,8 +340,8 @@ Exemplo:
                 else if (key.includes('CIDADE') || key.includes('UF')) resultado.cidadeUf = val;
             }
 
-            // Sócios (♚) - agora aceita SOCIO 1, SOCIO 2, etc
-            const secoesSocio = texto.split(/♚\s*[A-Z0-9\s]+\n/);
+            // Sócios (♚)
+            const secoesSocio = texto.split(/♚\s*[A-Z\s]+\n/);
             secoesSocio.forEach((secao, i) => {
                 if (i === 0) return; // primeira parte é antes do primeiro ♚
                 const socio = {};
@@ -583,172 +469,25 @@ Exemplo:
                 btn.addEventListener('click', () => {
                     simulacaoSelecionada = btn.dataset.sim;
                     renderSimulacoesGrid();
-                    renderParametrosSimulacao();
                 });
             });
         }
 
-        // ========== PARÂMETROS PERSONALIZÁVEIS ==========
-        function renderParametrosSimulacao() {
-            const container = document.getElementById('parametrosContainer');
-            const section = document.getElementById('parametrosSimulacao');
-            
-            if (simulacaoSelecionada === 'pendencia') {
-                section.style.display = 'none';
-                return;
-            }
-            
-            section.style.display = 'block';
-            
-            const capital = dadosEmpresa.capital || 30000;
-            let html = '';
-            
-            switch (simulacaoSelecionada) {
-                case 'pronampe':
-                    const maxPronampe = Math.min(capital * 3, 150000);
-                    html = `
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="label-field">Valor do Empréstimo (máx: ${formatBRL(maxPronampe)})</label>
-                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(maxPronampe)}" oninput="formatCurrency(this)">
-                            </div>
-                            <div>
-                                <label class="label-field">Taxa a.a. % (padrão: 6.0%)</label>
-                                <input type="number" id="p_taxa" class="input-field" placeholder="6.0" step="0.1" min="0">
-                            </div>
-                            <div>
-                                <label class="label-field">Prazo total meses (padrão: 48)</label>
-                                <input type="number" id="p_prazo" class="input-field" placeholder="48" min="6" max="60">
-                            </div>
-                            <div>
-                                <label class="label-field">Carência meses (padrão: 11)</label>
-                                <input type="number" id="p_carencia" class="input-field" placeholder="11" min="0" max="24">
-                            </div>
-                        </div>`;
-                    break;
-                    
-                case 'capitalgiro':
-                    html = `
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="label-field">Valor do Empréstimo (sugerido: ${formatBRL(capital * 2)})</label>
-                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(capital * 2)}" oninput="formatCurrency(this)">
-                            </div>
-                            <div>
-                                <label class="label-field">Taxa a.m. % (padrão: 2.1%)</label>
-                                <input type="number" id="p_taxa" class="input-field" placeholder="2.1" step="0.01" min="0">
-                            </div>
-                            <div>
-                                <label class="label-field">Prazo meses (padrão: 24)</label>
-                                <input type="number" id="p_prazo" class="input-field" placeholder="24" min="6" max="60">
-                            </div>
-                            <div class="md:col-span-3">
-                                <label class="label-field">Sistema (padrão: Price)</label>
-                                <select id="p_sistema" class="input-field">
-                                    <option value="price">Tabela Price (parcelas fixas)</option>
-                                    <option value="sac">SAC (parcelas decrescentes)</option>
-                                </select>
-                            </div>
-                        </div>`;
-                    break;
-                    
-                case 'antecipacao':
-                    html = `
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="label-field">Valor a Antecipar (sugerido: ${formatBRL(capital * 3)})</label>
-                                <input type="text" id="p_valor" class="input-field" placeholder="${formatBRL(capital * 3)}" oninput="formatCurrency(this)">
-                            </div>
-                            <div>
-                                <label class="label-field">Taxa a.m. % (padrão: 1.5%)</label>
-                                <input type="number" id="p_taxa" class="input-field" placeholder="1.5" step="0.01" min="0">
-                            </div>
-                            <div>
-                                <label class="label-field">Prazo médio dias (padrão: 30)</label>
-                                <input type="number" id="p_prazo" class="input-field" placeholder="30" min="1" max="180">
-                            </div>
-                        </div>`;
-                    break;
-                    
-                case 'credito':
-                    html = `
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="label-field">Limite Conta Garantida (sugerido: ${formatBRL(capital * 0.5)})</label>
-                                <input type="text" id="p_cc" class="input-field" placeholder="${formatBRL(capital * 0.5)}" oninput="formatCurrency(this)">
-                            </div>
-                            <div>
-                                <label class="label-field">Limite Cheque Especial (sugerido: ${formatBRL(capital * 0.2)})</label>
-                                <input type="text" id="p_ce" class="input-field" placeholder="${formatBRL(capital * 0.2)}" oninput="formatCurrency(this)">
-                            </div>
-                            <div>
-                                <label class="label-field">Limite Cartão BNDES (sugerido: ${formatBRL(capital * 1.5)})</label>
-                                <input type="text" id="p_bndes" class="input-field" placeholder="${formatBRL(capital * 1.5)}" oninput="formatCurrency(this)">
-                            </div>
-                            <div>
-                                <label class="label-field">Taxa Conta Garantida a.m. % (padrão: 1.8%)</label>
-                                <input type="number" id="p_taxaCC" class="input-field" placeholder="1.8" step="0.01" min="0">
-                            </div>
-                            <div>
-                                <label class="label-field">Taxa Cheque Especial a.m. % (padrão: 8.5%)</label>
-                                <input type="number" id="p_taxaCE" class="input-field" placeholder="8.5" step="0.01" min="0">
-                            </div>
-                        </div>`;
-                    break;
-            }
-            
-            container.innerHTML = html;
-        }
-
         // ========== GERAÇÃO DE CONTEÚDO PDF ==========
-        function getParametrosCustomizados(tipo) {
-            const capital = dadosEmpresa.capital || 30000;
-            const params = {};
-            
-            switch (tipo) {
-                case 'pronampe':
-                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || Math.min(capital * 3, 150000);
-                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 6.0;
-                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 48;
-                    params.carencia = parseInt(document.getElementById('p_carencia')?.value) || 11;
-                    break;
-                case 'capitalgiro':
-                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || capital * 2;
-                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 2.1;
-                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 24;
-                    params.sistema = document.getElementById('p_sistema')?.value || 'price';
-                    break;
-                case 'antecipacao':
-                    params.valor = parseCurrency(document.getElementById('p_valor')?.value) || capital * 3;
-                    params.taxa = parseFloat(document.getElementById('p_taxa')?.value) || 1.5;
-                    params.prazo = parseInt(document.getElementById('p_prazo')?.value) || 30;
-                    break;
-                case 'credito':
-                    params.cc = parseCurrency(document.getElementById('p_cc')?.value) || capital * 0.5;
-                    params.ce = parseCurrency(document.getElementById('p_ce')?.value) || capital * 0.2;
-                    params.bndes = parseCurrency(document.getElementById('p_bndes')?.value) || capital * 1.5;
-                    params.taxaCC = parseFloat(document.getElementById('p_taxaCC')?.value) || 1.8;
-                    params.taxaCE = parseFloat(document.getElementById('p_taxaCE')?.value) || 8.5;
-                    break;
-            }
-            return params;
-        }
-
         function gerarConteudoPDF(dados, tipo) {
             const now = new Date();
             const prazo30 = addDays(now, 30);
             const capital = dados.capital || 30000;
-            const custom = getParametrosCustomizados(tipo);
 
             // Cálculos específicos por tipo
             let calculos = {};
             switch (tipo) {
                 case 'pronampe':
                     calculos = {
-                        valorSolicitado: custom.valor,
-                        taxaAno: custom.taxa,
-                        prazoMeses: custom.prazo,
-                        carenciaMeses: custom.carencia,
+                        valorSolicitado: Math.min(capital * 3, 150000),
+                        taxaAno: 6.0, // Selic + 6%
+                        prazoMeses: 48,
+                        carenciaMeses: 11,
                         iof: 0,
                         cet: 0
                     };
@@ -757,34 +496,29 @@ Exemplo:
                     break;
                 case 'credito':
                     calculos = {
-                        limiteCC: custom.cc,
-                        chequeEspecial: custom.ce,
-                        cartaoBNDES: custom.bndes,
-                        taxaCC: custom.taxaCC,
-                        taxaCE: custom.taxaCE,
+                        limiteCC: capital * 0.5,
+                        chequeEspecial: capital * 0.2,
+                        cartaoBNDES: capital * 1.5,
+                        taxaCC: 1.8, // a.m.
+                        taxaCE: 8.5, // a.m.
                     };
                     break;
                 case 'capitalgiro':
                     calculos = {
-                        valor: custom.valor,
-                        taxaMes: custom.taxa,
-                        prazo: custom.prazo,
-                        iof: 0.0038 * custom.prazo,
-                        cet: custom.taxa * 12 * 1.3
+                        valor: capital * 2,
+                        taxaMes: 2.1,
+                        prazo: 24,
+                        iof: 0.0038 * 24,
+                        cet: 2.1 * 12 * 1.3
                     };
-                    if (custom.sistema === 'price') {
-                        calculos.parcela = calculos.valor * (calculos.taxaMes/100) / (1 - Math.pow(1 + calculos.taxaMes/100, -calculos.prazo));
-                    } else {
-                        // SAC - primeira parcela
-                        calculos.parcela = (calculos.valor / calculos.prazo) + (calculos.valor * calculos.taxaMes / 100);
-                    }
+                    calculos.parcela = calculos.valor * (calculos.taxaMes/100) / (1 - Math.pow(1 + calculos.taxaMes/100, -calculos.prazo));
                     calculos.total = calculos.parcela * calculos.prazo;
                     break;
                 case 'antecipacao':
                     calculos = {
-                        valorDisponivel: custom.valor,
-                        taxaMes: custom.taxa,
-                        prazoDias: custom.prazo,
+                        valorDisponivel: capital * 3,
+                        taxaMes: 1.5,
+                        prazoDias: 30,
                         iofDia: 0.0038
                     };
                     calculos.custoTotal = calculos.valorDisponivel * (calculos.taxaMes/100) * (calculos.prazoDias/30);
@@ -1136,398 +870,64 @@ Exemplo:
             }
         }
 
-        // ========== GERAR IMAGEM (SÓ PARA PENDÊNCIA - IGUAL AO PRINT) ==========
+        // ========== GERAR IMAGEM (PRINT STYLE) ==========
         async function gerarImagem() {
             const erro = validarDados(dadosEmpresa);
             if (erro) { showToast(erro, 'error'); return; }
 
-            // Imagem disponível para todas simulações
-            // if (simulacaoSelecionada !== 'pendencia') { return; } // Removida restrição
-
-            showToast('Gerando imagem igual ao print...', 'info');
+            showToast('Gerando imagem estilo print...', 'info');
             document.getElementById('btnGerarImg').disabled = true;
             document.getElementById('btnGerarImg').innerHTML = '<svg class="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Gerando...';
 
             try {
-                const captureContainer = document.createElement('div');
-                captureContainer.id = 'captureContainer';
-                captureContainer.style.position = 'absolute';
-                captureContainer.style.left = '-9999px';
-                captureContainer.style.top = '0';
-                captureContainer.style.zIndex = '-1';
-                document.body.appendChild(captureContainer);
+                // Renderizar o frame de simulação na tela escondida
+                await renderScreenSimulation(dadosEmpresa, simulacaoSelecionada);
 
-                // Renderizar EXATAMENTE a tela de pendência (igual ao seu print)
-                await renderPendenciaPrintFrame(dadosEmpresa, captureContainer);
-
-                const frame = captureContainer.querySelector('.pendencia-print-frame');
+                const frame = document.getElementById('screenSimFrame');
                 const canvas = await html2canvas(frame, {
                     scale: 2,
                     useCORS: true,
                     logging: false,
                     backgroundColor: '#F5F5F5',
                     width: frame.scrollWidth,
-                    height: frame.scrollHeight,
-                    windowWidth: frame.scrollWidth,
-                    windowHeight: frame.scrollHeight
+                    height: frame.scrollHeight
                 });
-
-                document.body.removeChild(captureContainer);
 
                 const link = document.createElement('a');
                 const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-                const empresaName = dadosEmpresa.razaoSocial?.replace(/[^A-Z0-9]/gi, '_').slice(0, 30) || 'EMPRESA';
-                link.download = `Bradesco_Pendencia_Atualizacao_${empresaName}_${timestamp}.png`;
+                link.download = `Bradesco_Print_${SIMULACOES.find(s => s.id === simulacaoSelecionada).nome.replace(/\s+/g, '_')}_${timestamp}.png`;
                 link.href = canvas.toDataURL('image/png', 1.0);
                 link.click();
 
-                showToast('Imagem (print pendência) baixada com sucesso!', 'success');
+                showToast('Imagem (print style) baixada com sucesso!', 'success');
             } catch (e) {
-                console.error('Erro imagem:', e);
-                showToast('Erro ao gerar imagem: ' + e.message, 'error');
+                console.error(e);
+                showToast('Erro ao gerar imagem. Tente novamente.', 'error');
             } finally {
                 document.getElementById('btnGerarImg').disabled = false;
-                document.getElementById('btnGerarImg').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Gerar Imagem (Print Pendência)';
+                document.getElementById('btnGerarImg').innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg> Gerar Imagem (Print Style)';
             }
-        }
-
-        // ========== RENDER TELA PENDÊNCIA - IGUAL AO SEU PRINT ==========
-        async function renderPendenciaPrintFrame(dados, container) {
-            const now = new Date();
-            const prazo30 = addDays(now, 30);
-            const capital = dados.capital || 30000;
-
-            const html = `
-<div class="pendencia-print-frame" style="width: 1024px; background: #F5F5F5; font-family: 'Inter', sans-serif; min-height: 100vh; padding: 20px;">
-    <!-- Header Bradesco Net Empresa - IGUAL AO PRINT -->
-    <div style="background: white; border-bottom: 1px solid #E0E0E0; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px 8px 0 0;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="width: 40px; height: 40px; background: #E60012; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-            </div>
-            <div>
-                <div style="font-weight: 700; font-size: 16px; color: #1a1a1a;">Bradesco Net Empresa</div>
-                <div style="font-size: 11px; color: #888;">Internet Banking Empresarial</div>
-            </div>
-        </div>
-        <div style="display: flex; align-items: center; gap: 16px; font-size: 12px; color: #666;">
-            <span>Agência: <strong style="font-family: monospace; color: #1a1a1a;">${dados.agencia || '1234'}</strong></span>
-            <span>Conta: <strong style="font-family: monospace; color: #1a1a1a;">${dados.conta || '567890'}-${dados.dv || '1'}</strong></span>
-        </div>
-    </div>
-
-    <!-- Breadcrumbs -->
-    <nav style="background: #F5F5F5; padding: 12px 24px; font-size: 13px; color: #888; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        <span style="color: #666; cursor: default;">Início</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <span style="color: #666; cursor: default;">Cadastros</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <span style="color: #666; cursor: default;">Atualização Cadastral</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        <span style="color: #1a1a1a; font-weight: 500;">Pendência de Atualização</span>
-    </nav>
-
-    <!-- Conteúdo Principal -->
-    <div style="padding: 24px;">
-        <!-- Título da Tela -->
-        <div style="margin-bottom: 24px;">
-            <h1 style="font-size: 24px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px;">Pendência de Atualização Cadastral</h1>
-            <p style="font-size: 14px; color: #666;">Identificamos pendências no cadastro da sua empresa. Regularize para continuar usando todos os serviços.</p>
-        </div>
-
-        <!-- Alerta Vermelho - IGUAL AO PRINT -->
-        <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 16px; margin-bottom: 24px; display: flex; gap: 12px;">
-            <div style="width: 36px; height: 36px; background: #FEE2E2; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="#EF4444"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-            </div>
-            <div style="flex: 1;">
-                <p style="font-size: 14px; font-weight: 600; color: #991B1B; margin-bottom: 4px;">Atenção: Cadastro desatualizado</p>
-                <p style="font-size: 13px; color: #B91C1C; line-height: 1.5;">Sua empresa possui dados cadastrais pendentes de atualização há mais de 180 dias. Conforme normas do Banco Central (Resolução CMN 4.967), a atualização é obrigatória para manutenção da conta ativa.</p>
-            </div>
-        </div>
-
-        <!-- Dados da Empresa -->
-        <div style="margin-bottom: 24px;">
-            <h2 style="font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="#E60012"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
-                Dados da Empresa
-            </h2>
-            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 8px; overflow: hidden;">
-                <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid #E5E7EB;">
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-bottom: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Razão Social</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.razaoSocial}</div>
-                    </div>
-                    <div style="padding: 16px; border-bottom: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Nome Fantasia</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.nomeFantasia || 'Não informado'}</div>
-                    </div>
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CNPJ</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.cnpj}</div>
-                    </div>
-                    <div style="padding: 16px;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Situação Cadastral</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;"><span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; background: #FEE2E2; color: #991B1B;">PENDENTE</span></div>
-                    </div>
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Segmento</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.segmento}</div>
-                    </div>
-                    <div style="padding: 16px; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Capital Social</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${formatBRL(capital)}</div>
-                    </div>
-                    <div style="padding: 16px; border-right: 1px solid #E5E7EB; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Inscrição Estadual</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoEstadual || 'ISENTO'}</div>
-                    </div>
-                    <div style="padding: 16px; border-top: 1px solid #E5E7EB;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Inscrição Municipal</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoMunicipal || 'Não informado'}</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Responsável Legal -->
-        <div style="margin-bottom: 24px;">
-            <h2 style="font-size: 18px; font-weight: 600; color: #1a1a1a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="#E60012"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
-                Responsável Legal
-            </h2>
-            <div style="background: white; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px;">
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
-                    <div>
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CPF</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.socioCpf}</div>
-                    </div>
-                    <div style="grid-column: span 2;">
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Nome Completo</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioNome}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #9CA3AF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Cargo</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioCargo}</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Prazo - Amarelo -->
-        <div style="margin-bottom: 24px; padding: 16px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;">
-            <div style="display: flex; align-items: flex-start; gap: 12px;">
-                <div style="width: 36px; height: 36px; background: #FEF3C7; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg width="20" height="20" viewBox="0 0 20 20" fill="#F59E0B"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                </div>
-                <div style="flex: 1;">
-                    <p style="font-size: 14px; font-weight: 600; color: #92400E; margin-bottom: 4px;">Prazo para regularização: <strong>${formatDate(prazo30)}</strong> (30 dias corridos)</p>
-                    <p style="font-size: 12px; color: #B45309;">Caso a atualização não seja realizada no prazo, a conta poderá ter movimentações restritas conforme Resolução CMN nº 4.967/2021.</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Botões de Ação -->
-        <div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid #E5E7EB;">
-            <button style="flex: 1; min-width: 160px; background: #E60012; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Atualizar Cadastro</button>
-            <button style="flex: 1; min-width: 160px; background: white; color: #374151; border: 1px solid #D1D5DB; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Imprimir Comprovante</button>
-            <button style="flex: 1; min-width: 160px; background: white; color: #374151; border: 1px solid #D1D5DB; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer;">Voltar</button>
-        </div>
-
-        <!-- Rodapé -->
-        <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #E5E7EB; text-align: center; font-size: 11px; color: #9CA3AF;">
-            <p>Bradesco S.A. - Todos os direitos reservados</p>
-            <p style="margin-top: 4px;">Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
-        </div>
-    </div>
-</div>`;
-
-            container.innerHTML = html;
-        }
-
-            // Montar HTML completo do Net Empresa (layout realista)
-            const html = `
-<div class="simulation-full-frame" style="width: 1366px; background: #F5F5F5; font-family: 'Inter', sans-serif;">
-    <!-- TOP BAR - Header Bradesco -->
-    <header style="background: #fff; border-bottom: 1px solid #E0E0E0; height: 60px; display: flex; align-items: center; padding: 0 24px; position: sticky; top: 0; z-index: 100;">
-        <div style="display: flex; align-items: center; gap: 16px;">
-            <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666;" title="Menu">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-            </button>
-            <div style="width: 40px; height: 40px; background: #E60012; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-            </div>
-            <div>
-                <div style="font-weight: 700; font-size: 16px; color: #1a1a1a;">Bradesco Net Empresa</div>
-                <div style="font-size: 11px; color: #888;">Internet Banking Empresarial</div>
-            </div>
-        </div>
-        <div style="flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 24px;">
-            <div style="text-align: right; font-size: 11px; color: #888;">
-                <div>Ag: <strong style="font-family: monospace;">${dados.agencia || '1234'}</strong></div>
-                <div>C/C: <strong style="font-family: monospace;">${dados.conta || '567890'}-${dados.dv || '1'}</strong></div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666; position: relative;" title="Notificações">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                    <span style="position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: #E60012; border-radius: 50%;"></span>
-                </button>
-                <button style="background: none; border: none; padding: 8px; cursor: pointer; color: #666;" title="Ajuda">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                </button>
-                <div style="width: 1px; height: 24px; background: #E0E0E0;"></div>
-                <div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #F5F5F5; border-radius: 20px;">
-                    <div style="width: 28px; height: 28px; background: #E60012; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 12px;">
-                        ${(dados.socioNome || 'J').charAt(0)}
-                    </div>
-                    <div style="text-align: left;">
-                        <div style="font-size: 12px; font-weight: 600; color: #1a1a1a;">${dados.socioNome || 'Usuário'}</div>
-                        <div style="font-size: 10px; color: #888;">${dados.socioCargo || 'SÓCIO ADMINISTRADOR'}</div>
-                    </div>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: #888;"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- MAIN LAYOUT -->
-    <div style="display: flex; min-height: calc(100vh - 60px);">
-        <!-- SIDE MENU -->
-        <aside style="width: 260px; background: #fff; border-right: 1px solid #E0E0E0; padding: 16px 0; overflow-y: auto; flex-shrink: 0;">
-            <!-- Busca -->
-            <div style="padding: 0 16px 16px;">
-                <div style="position: relative;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #aaa;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="text" placeholder="Buscar menus, serviços..." style="width: 100%; padding: 10px 12px 10px 40px; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; outline: none;">
-                </div>
-            </div>
-            <div style="border-top: 1px solid #E0E0E0; padding-top: 8px;">
-                ${renderSideMenu()}
-            </div>
-        </aside>
-
-        <!-- CONTENT AREA -->
-        <main style="flex: 1; padding: 24px; background: #F5F5F5; overflow-y: auto;">
-            <!-- BREADCRUMB -->
-            <nav style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #888; margin-bottom: 24px; flex-wrap: wrap;">
-                <span style="color: #666; cursor: pointer;">Início</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                <span style="color: #666; cursor: pointer;">Simulações</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                <span style="color: #1a1a1a; font-weight: 500;">${sim.nome}</span>
-            </nav>
-
-            <!-- PAGE HEADER -->
-            <div style="background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #E0E0E0;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
-                    <div>
-                        <h1 style="font-size: 24px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px;">${sim.nome}</h1>
-                        <p style="color: #666; font-size: 14px;">${sim.desc}</p>
-                    </div>
-                    <div style="display: flex; gap: 8px;">
-                        <button style="padding: 10px 20px; background: #fff; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; font-weight: 500; color: #333; cursor: pointer;">Salvar simulação</button>
-                        <button style="padding: 10px 20px; background: #fff; border: 1px solid #E0E0E0; border-radius: 8px; font-size: 13px; font-weight: 500; color: #333; cursor: pointer;">Imprimir</button>
-                        <button style="padding: 10px 20px; background: #E60012; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer;">Contratar</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- EMPRESA INFO BAR -->
-            <div style="background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #E0E0E0;">
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Razão Social</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${dados.razaoSocial}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">CNPJ</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px; font-family: monospace;">${dados.cnpj}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Segmento</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${dados.segmento}</div>
-                    </div>
-                    <div>
-                        <div style="font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Capital Social</div>
-                        <div style="font-weight: 600; color: #1a1a1a; font-size: 14px;">${formatBRL(capital)}</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SIMULATION CONTENT -->
-            ${renderScreenSimulacao(tipo, dados, calc)}
-
-            <!-- FOOTER -->
-            <div style="text-align: center; padding: 24px; color: #888; font-size: 11px; border-top: 1px solid #E0E0E0; margin-top: 24px;">
-                <p>Banco Bradesco S.A. • CNPJ 60.746.948/0001-12 • Cidade de Deus, s/n - Vila Yara - Osasco/SP</p>
-                <p style="margin-top: 4px;">Simulação gerada em ${formatDateTime(now)} • Protocolo: BRD${Date.now().toString().slice(-8)}</p>
-                <p style="margin-top: 8px; color: #aaa;">Esta é uma simulação. Valores e condições sujeitos a análise de crédito.</p>
-            </div>
-        </main>
-    </div>
-</div>`;
-
-            container.innerHTML = html;
-        }
-
-        function renderSideMenu() {
-            const menus = [
-                { icon: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', label: 'Início', active: false },
-                { icon: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', label: 'Minha Conta', active: false },
-                { icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', label: 'Cartões', active: false },
-                { icon: 'M21 12V7H5a2 2 0 0 1 0-4h14v4', label: 'Empréstimos', active: false },
-                { icon: 'M21 12V7H5a2 2 0 0 1 0-4h14v4', label: 'Financiamentos', active: false },
-                { icon: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z', label: 'Investimentos', active: false },
-                { icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', label: 'Seguros', active: false },
-                { icon: 'M22 11.08V12a10 10 0 1 1-5.93-9.14', label: 'Câmbio', active: false },
-                { icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', label: 'Documentos', active: true },
-                { icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z', label: 'Configurações', active: false },
-            ];
-            return menus.map(m => `
-                <button style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: ${m.active ? '#FEF2F2' : 'transparent'}; border: none; border-left: ${m.active ? '3px solid #E60012' : '3px solid transparent'}; color: ${m.active ? '#E60012' : '#444'}; font-size: 13px; font-weight: ${m.active ? '600' : '500'}; cursor: pointer; transition: all 0.15s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background='${m.active ? '#FEF2F2' : 'transparent'}'">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: ${m.active ? '#E60012' : '#888'};"><path d="${m.icon}"></path></svg>
-                    ${m.label}
-                </button>
-            `).join('');
         }
 
         // ========== RENDERIZAÇÃO TELA (PRINT STYLE) ==========
         async function renderScreenSimulation(dados, tipo) {
             const now = new Date();
             const capital = dados.capital || 30000;
-            const custom = getParametrosCustomizados(tipo);
 
-            // Cálculos usando parâmetros customizados
+            // Cálculos
             let calc = {};
             switch (tipo) {
                 case 'pronampe':
-                    calc = { 
-                        valor: custom.valor, 
-                        taxa: custom.taxa, 
-                        prazo: custom.prazo, 
-                        carencia: custom.carencia, 
-                        parcela: custom.valor / (custom.prazo - custom.carencia) 
-                    };
+                    calc = { valor: Math.min(capital * 3, 150000), taxa: 6.0, prazo: 48, carencia: 11, parcela: Math.min(capital * 3, 150000) / 37 };
                     break;
                 case 'credito':
-                    calc = { cc: custom.cc, ce: custom.ce, bndes: custom.bndes };
+                    calc = { cc: capital * 0.5, ce: capital * 0.2, bndes: capital * 1.5 };
                     break;
                 case 'capitalgiro':
-                    const t = custom.taxa / 100;
-                    calc = { 
-                        valor: custom.valor, 
-                        taxa: custom.taxa, 
-                        prazo: custom.prazo, 
-                        parcela: custom.valor * t / (1 - Math.pow(1 + t, -custom.prazo)) 
-                    };
+                    calc = { valor: capital * 2, taxa: 2.1, prazo: 24, parcela: (capital * 2 * 0.021) / (1 - Math.pow(1.021, -24)) };
                     break;
                 case 'antecipacao':
-                    calc = { 
-                        valor: custom.valor, 
-                        taxa: custom.taxa, 
-                        prazo: custom.prazo, 
-                        liquido: custom.valor - (custom.valor * (custom.taxa/100) * (custom.prazo/30)) 
-                    };
+                    calc = { valor: capital * 3, taxa: 1.5, prazo: 30, liquido: capital * 3 * 0.985 };
                     break;
                 default:
                     calc = { prazo: formatDate(addDays(now, 30)) };
@@ -1608,123 +1008,48 @@ Exemplo:
             switch (tipo) {
                 case 'pendencia':
                     return `
-        <!-- ALERTA PRINCIPAL - Estilo print real -->
-        <div style="background: #fff0f0; border: 1px solid #fecaca; border-left: 4px solid #E60012; border-radius: 6px; padding: 16px; margin-bottom: 20px;">
-            <div style="display: flex; align-items: flex-start; gap: 12px;">
-                <div style="width: 32px; height: 32px; background: #fee2e2; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-                </div>
-                <div style="flex: 1;">
-                    <p style="font-size: 14px; font-weight: 600; color: #991b1b; margin-bottom: 4px;">Cadastro desatualizado — Ação necessária</p>
-                    <p style="font-size: 13px; color: #b91c1c; line-height: 1.5;">Identificamos que o cadastro da empresa <strong>${dados.razaoSocial}</strong> (CNPJ ${dados.cnpj}) está desatualizado há mais de 180 dias. Conforme <strong>Resolução CMN nº 4.967/2021</strong>, a atualização periódica é obrigatória para manutenção da conta ativa.</p>
+        <!-- Alert -->
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 flex items-start gap-3">
+            <svg class="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+            <div>
+                <p class="text-sm font-medium text-red-800">Atenção: Cadastro desatualizado</p>
+                <p class="text-sm text-red-700 mt-1">Sua empresa possui dados cadastrais pendentes de atualização há mais de 180 dias. Conforme normas do Banco Central (Resolução CMN 4.967), a atualização é obrigatória para manutenção da conta ativa.</p>
+            </div>
+        </div>
+
+        <!-- Dados Empresa -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>Dados da Empresa</h2>
+            <div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-gray-200">
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Razão Social</label><p class="font-medium text-gray-900">${dados.razaoSocial}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Nome Fantasia</label><p class="font-medium text-gray-900">${dados.nomeFantasia || '-'}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">CNPJ</label><p class="font-mono font-medium text-gray-900">${dados.cnpj}</p></div>
+                    <div class="p-4"><label class="text-xs font-medium text-gray-500 block">Inscrição Estadual</label><p class="font-medium text-gray-900">${dados.inscricaoEstadual || 'ISENTO'}</p></div>
+                    <div class="p-4 md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Inscrição Municipal</label><p class="font-medium text-gray-900">${dados.inscricaoMunicipal || '-'}</p></div>
                 </div>
             </div>
         </div>
 
-        <!-- DADOS DA EMPRESA - Cards estilo tabela -->
-        <div style="margin-bottom: 20px;">
-            <h2 style="font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="#E60012"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
-                Dados da Empresa
-            </h2>
-            <div style="background: white; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                <div style="display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid #e5e7eb;">
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Razão Social</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.razaoSocial}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Nome Fantasia</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.nomeFantasia || 'Não informado'}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">CNPJ</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.cnpj}</div>
-                    </div>
-                    <div style="padding: 12px 16px;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Situação</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;"><span style="display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; background: #fee2e2; color: #991b1b;">PENDENTE</span></div>
-                    </div>
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb; border-top: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Segmento</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.segmento}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-top: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Capital Social</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${formatBRL(dados.capital || 0)}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb; border-top: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Inscrição Estadual</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoEstadual || 'ISENTO'}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-top: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Inscrição Municipal</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.inscricaoMunicipal || 'Não informado'}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb; border-top: 1px solid #e5e7eb; grid-column: span 2;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Endereço</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${[dados.endLogradouro, dados.endBairro, dados.endCidade, dados.endCep].filter(Boolean).join(' - ') || 'Não informado'}</div>
-                    </div>
+        <!-- Sócio -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"><svg class="w-5 h-5 bradesco-red" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>Responsável Legal</h2>
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div><label class="text-xs font-medium text-gray-500 block">CPF</label><p class="font-mono font-medium text-gray-900">${dados.socioCpf}</p></div>
+                    <div class="md:col-span-2"><label class="text-xs font-medium text-gray-500 block">Nome Completo</label><p class="font-medium text-gray-900">${dados.socioNome}</p></div>
+                    <div><label class="text-xs font-medium text-gray-500 block">Cargo</label><p class="font-medium text-gray-900">${dados.socioCargo}</p></div>
                 </div>
             </div>
         </div>
 
-        <!-- QUADRO SOCIETÁRIO -->
-        <div style="margin-bottom: 20px;">
-            <h2 style="font-size: 16px; font-weight: 600; color: #1a1a1a; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="#E60012"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
-                Quadro Societário / Responsáveis
-            </h2>
-            <div style="background: white; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr);">
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Sócio Principal</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioNome}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">CPF</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px; font-family: 'Roboto Mono', monospace;">${dados.socioCpf}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Cargo / Função</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioCargo}</div>
-                    </div>
-                    <div style="padding: 12px 16px; border-right: 1px solid #e5e7eb; grid-column: span 2;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">Telefone</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioTelefone || 'Não informado'}</div>
-                    </div>
-                    <div style="padding: 12px 16px;">
-                        <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px;">E-mail</div>
-                        <div style="font-weight: 500; color: #1a1a1a; font-size: 14px;">${dados.socioEmail || 'Não informado'}</div>
-                    </div>
-                </div>
-                ${dados.socios && dados.socios.length > 1 ? `
-                <div style="border-top: 1px solid #e5e7eb; padding: 12px 16px;">
-                    <p style="font-size: 11px; font-weight: 600; color: #9ca3af; margin-bottom: 8px;">Outros Sócios</p>
-                    ${dados.socios.slice(1).map((s, i) => `
-                        <div style="padding: 8px 0; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 8px;">
-                            <span style="width: 24px; height: 24px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: #6b7280;">${i+2}</span>
-                            <span style="font-weight: 500; color: #1a1a1a; font-size: 13px;">${s.nome}</span>
-                            <span style="font-size: 11px; color: #9ca3af; font-family: 'Roboto Mono', monospace;">${s.cpf || ''}</span>
-                            <span style="font-size: 11px; color: #9ca3af;">${s.cargo || ''}</span>
-                        </div>
-                    `).join('')}
-                </div>
-                ` : ''}
+        <!-- Prazo -->
+        <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+            <div class="flex items-center gap-2 mb-2">
+                <svg class="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                <span class="text-sm font-medium text-amber-800">Prazo para regularização: <strong>${calc.prazo}</strong> (30 dias corridos)</span>
             </div>
-        </div>
-
-        <!-- AVISO FINAL - Estilo Bradesco real -->
-        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 16px;">
-            <div style="display: flex; align-items: flex-start; gap: 10px;">
-                <div style="width: 28px; height: 28px; background: #fef3c7; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg width="16" height="16" viewBox="0 0 20 20" fill="#f59e0b"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-                </div>
-                <div style="flex: 1;">
-                    <p style="font-size: 12px; font-weight: 600; color: #92400e; margin-bottom: 6px;">A regularização deve ser feita pelo Bradesco Net Empresa → Cadastros → Atualização Cadastral</p>
-                    <p style="font-size: 11px; color: #b45309;">Documentos: Contrato Social, CNPJ, comprovante de endereço da empresa, RG/CPF dos sócios, comprovante de residência dos sócios, IRPF dos sócios.</p>
-                </div>
-            </div>
+            <p class="text-sm text-amber-700">Caso a atualização não seja realizada no prazo, a conta poderá ter movimentações restritas conforme Resolução CMN nº 4.967/2021.</p>
         </div>`;
 
                 case 'pronampe':
@@ -1840,63 +1165,6 @@ Exemplo:
             }
         }
 
-        // ========== ADMIN PANEL LOGIC ==========
-        const ADMIN_STORAGE_KEY = 'bradesco_admin_config';
-        const USER_STORAGE_KEY = 'bradesco_users';
-        const SESSION_KEY = 'bradesco_session';
-
-        function getAdminConfig() {
-            const stored = localStorage.getItem(ADMIN_STORAGE_KEY);
-            return stored ? JSON.parse(stored) : { password: 'bradesco2024', requireAuth: false };
-        }
-        function saveAdminConfig(config) { localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(config)); }
-        function getUsers() { const stored = localStorage.getItem(USER_STORAGE_KEY); return stored ? JSON.parse(stored) : []; }
-        function saveUsers(users) { localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(users)); }
-        function getSession() { const stored = sessionStorage.getItem(SESSION_KEY); return stored ? JSON.parse(stored) : null; }
-        function setSession(user) { sessionStorage.setItem(SESSION_KEY, JSON.stringify(user)); }
-        function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
-
-        function checkAuth() {
-            const config = getAdminConfig();
-            if (!config.requireAuth) return true;
-            const session = getSession();
-            if (!session) return false;
-            const users = getUsers();
-            const user = users.find(u => u.email === session.email && u.password === session.password);
-            return !!user;
-        }
-
-        function showAdminModal() { document.getElementById('modalAdmin').classList.remove('hidden'); document.getElementById('modalAdmin').classList.add('flex'); }
-        function hideAdminModal() { document.getElementById('modalAdmin').classList.add('hidden'); document.getElementById('modalAdmin').classList.remove('flex'); document.getElementById('adminLogin').classList.remove('hidden'); document.getElementById('adminPanel').classList.add('hidden'); document.getElementById('adminPassword').value = ''; }
-        function showAddUserModal() { document.getElementById('modalAddUser').classList.remove('hidden'); document.getElementById('modalAddUser').classList.add('flex'); }
-        function hideAddUserModal() { document.getElementById('modalAddUser').classList.add('hidden'); document.getElementById('modalAddUser').classList.remove('flex'); document.getElementById('newUserName').value = ''; document.getElementById('newUserEmail').value = ''; document.getElementById('newUserPass').value = ''; }
-        function showUserLoginModal() { document.getElementById('modalUserLogin').classList.remove('hidden'); document.getElementById('modalUserLogin').classList.add('flex'); }
-        function hideUserLoginModal() { document.getElementById('modalUserLogin').classList.add('hidden'); document.getElementById('modalUserLogin').classList.remove('flex'); document.getElementById('userLoginEmail').value = ''; document.getElementById('userLoginPass').value = ''; }
-
-        function renderUserList() {
-            const users = getUsers();
-            const list = document.getElementById('userList');
-            if (users.length === 0) { list.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">Nenhum usuário cadastrado</p>'; return; }
-            list.innerHTML = users.map((u, i) => `
-                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-semibold text-sm">${u.name.charAt(0).toUpperCase()}</div>
-                        <div>
-                            <p class="font-medium text-gray-900 text-sm">${u.name}</p>
-                            <p class="text-xs text-gray-500">${u.email}</p>
-                        </div>
-                    </div>
-                    <button data-idx="${i}" class="btn-delete-user text-red-500 hover:text-red-700 text-sm font-medium">Remover</button>
-                </div>
-            `).join('');
-            list.querySelectorAll('.btn-delete-user').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const idx = parseInt(btn.dataset.idx);
-                    if (confirm('Remover este usuário?')) { const users = getUsers(); users.splice(idx, 1); saveUsers(users); renderUserList(); showToast('Usuário removido', 'success'); }
-                });
-            });
-        }
-
         // ========== EVENT LISTENERS ==========
         document.getElementById('btnParsear').addEventListener('click', () => {
             const texto = document.getElementById('textoBruto').value.trim();
@@ -1910,33 +1178,6 @@ Exemplo:
                 console.error(e);
                 showToast('Erro ao parsear texto. Verifique o formato.', 'error');
             }
-        });
-
-        document.getElementById('btnCarregarExemplo').addEventListener('click', () => {
-            const exemplo = `########################################################
-[======================================================]
-         M F SILVESTRE COMERCIO DE PECAS LTDA
-[======================================================]
-
-➤ CNPJ           : 44.471.158/0001-15
-➤ USUARIO        : [N/D]
-➤ SITUACAO       : ATIVA
-➤ SEGMENTO       : MICROEMPRESA (ME)
-➤ CAPITAL        : R$ 30.000,00
-➤ TELEFONE       : 6293513215 CELULAR
-➤ EMAIL          : FRANCYELY2008@HOTMAIL.COM
-➤ CIDADE/UF      : GOIANIA/GO
-......................................................
-♚ SOCIO MASTER
-➤ NOME           : FRANCYELY CASTILHO FERNANDES
-➤ CPF            : 700.495.361-09
-➤ TELEFONE       : *********12 &gt; 62992689312 CELULAR GOV
-➤ CARTOESPJ      : [ SIM ]
-➤ STATUS         : [CONFIRMADO]
-......................................................
-########################################################`;
-            document.getElementById('textoBruto').value = exemplo;
-            showToast('Exemplo carregado. Clique em "Extrair Dados"', 'info');
         });
 
         document.getElementById('btnGerarPDF').addEventListener('click', () => {
@@ -1958,8 +1199,6 @@ Exemplo:
             document.getElementById('formDados')?.reset?.();
             document.querySelectorAll('#tab-manual input, #tab-manual select').forEach(el => el.value = '');
             document.getElementById('parseStatus').classList.add('hidden');
-            document.getElementById('parametrosSimulacao').style.display = 'none';
-            document.getElementById('parametrosContainer').innerHTML = '';
             dadosEmpresa = {};
             simulacaoSelecionada = 'pendencia';
             renderSimulacoesGrid();
@@ -1977,53 +1216,6 @@ Exemplo:
             }
         });
         observer.observe(document.getElementById('simulacoesGrid'), { childList: true });
-
-        // ========== ADMIN EVENT LISTENERS ==========
-        document.getElementById('btnAdmin').addEventListener('click', () => {
-            const config = getAdminConfig();
-            if (config.requireAuth && !getSession()) { showUserLoginModal(); }
-            else { showAdminModal(); }
-        });
-        document.getElementById('btnCloseAdmin').addEventListener('click', hideAdminModal);
-        document.getElementById('btnAdminLogin').addEventListener('click', () => {
-            const pass = document.getElementById('adminPassword').value;
-            if (pass === getAdminConfig().password) { document.getElementById('adminLogin').classList.add('hidden'); document.getElementById('adminPanel').classList.remove('hidden'); renderUserList(); showToast('Acesso admin liberado', 'success'); }
-            else { showToast('Senha incorreta', 'error'); }
-        });
-        document.getElementById('btnLogoutAdmin').addEventListener('click', () => { hideAdminModal(); showToast('Saiu do admin', 'info'); });
-        document.getElementById('btnChangeAdminPass').addEventListener('click', () => {
-            const np = document.getElementById('adminNewPass').value;
-            const cp = document.getElementById('adminConfirmPass').value;
-            if (!np || np.length < 6) { showToast('Mínimo 6 caracteres', 'error'); return; }
-            if (np !== cp) { showToast('Senhas não conferem', 'error'); return; }
-            const cfg = getAdminConfig(); cfg.password = np; saveAdminConfig(cfg); showToast('Senha admin alterada', 'success'); document.getElementById('adminNewPass').value = ''; document.getElementById('adminConfirmPass').value = '';
-        });
-        document.getElementById('adminRequireAuth').addEventListener('change', (e) => { const cfg = getAdminConfig(); cfg.requireAuth = e.target.checked; saveAdminConfig(cfg); showToast(e.target.checked ? 'Login obrigatório ativado' : 'Login obrigatório desativado', 'success'); });
-        document.getElementById('btnAddUser').addEventListener('click', showAddUserModal);
-        document.getElementById('btnCloseAddUser').addEventListener('click', hideAddUserModal);
-        document.getElementById('btnCancelAddUser').addEventListener('click', hideAddUserModal);
-        document.getElementById('btnSaveUser').addEventListener('click', () => {
-            const name = document.getElementById('newUserName').value.trim();
-            const email = document.getElementById('newUserEmail').value.trim().toLowerCase();
-            const pass = document.getElementById('newUserPass').value;
-            if (!name || !email || !pass || pass.length < 6) { showToast('Preencha todos os campos (senha mín. 6)', 'error'); return; }
-            const users = getUsers();
-            if (users.find(u => u.email === email)) { showToast('E-mail já cadastrado', 'error'); return; }
-            users.push({ name, email, password: pass, createdAt: new Date().toISOString() }); saveUsers(users); hideAddUserModal(); renderUserList(); showToast('Usuário adicionado', 'success');
-        });
-        document.getElementById('btnUserLogin').addEventListener('click', () => {
-            const email = document.getElementById('userLoginEmail').value.trim().toLowerCase();
-            const pass = document.getElementById('userLoginPass').value;
-            const users = getUsers();
-            const user = users.find(u => u.email === email && u.password === pass);
-            if (user) { setSession(user); hideUserLoginModal(); showToast(`Bem-vindo, ${user.name}!`, 'success'); }
-            else { showToast('E-mail ou senha incorretos', 'error'); }
-        });
-
-        // Verifica autenticação ao carregar
-        const config = getAdminConfig();
-        if (config.requireAuth && !checkAuth()) { setTimeout(() => showUserLoginModal(), 500); }
-        document.getElementById('adminRequireAuth').checked = config.requireAuth;
 
         // Inicialização
         renderSimulacoesGrid();
@@ -2057,13 +1249,6 @@ Exemplo:
                 showToast('Exemplo carregado. Clique em "Extrair Dados"', 'info');
             }
         });
-            // Inicialização final
-            console.log('✅ Bradesco Simulador carregado com sucesso');
-        } catch (e) {
-            console.error('❌ Erro ao inicializar:', e);
-            alert('Erro ao carregar o simulador. Verifique o console (F12).');
-        }
-        });
     </script>
 </body>
-</html> 
+</html>
